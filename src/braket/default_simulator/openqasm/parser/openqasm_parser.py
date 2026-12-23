@@ -853,7 +853,7 @@ class QASMNodeVisitor(qasm3ParserVisitor):
             )
         elif ctx.arrayReferenceType():
             array_ctx = ctx.arrayReferenceType()
-            access = ast.AccessControl.const if array_ctx.CONST() else ast.AccessControl.mutable
+            access = ast.AccessControl.mutable if array_ctx.MUTABLE() else ast.AccessControl.const
             base_type = self.visit(array_ctx.scalarType())
             dimensions = (
                 self.visit(array_ctx.expression())
@@ -877,7 +877,7 @@ class QASMNodeVisitor(qasm3ParserVisitor):
             type_ = self.visit(ctx.scalarType())
         else:
             array_ctx = ctx.arrayReferenceType()
-            access = ast.AccessControl.const if array_ctx.CONST() else ast.AccessControl.mutable
+            access = ast.AccessControl.mutable if array_ctx.MUTABLE() else ast.AccessControl.const
             base_type = self.visit(array_ctx.scalarType())
             dimensions = (
                 self.visit(array_ctx.expression())
