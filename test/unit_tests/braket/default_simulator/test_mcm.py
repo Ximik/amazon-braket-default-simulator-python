@@ -3293,6 +3293,36 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {f"{o['m']} {''.join(map(str, o['c']))}" for o in result.outputs} == expected
 
+    @pytest.mark.parametrize(
+        "statements",
+        [
+            's = "00"; s[1] = m;',
+            'bit[2] r = "00"; r[1] = m; s = r;',
+            "array[int, 2] a = {0, 0}; a[1] = int(m); s[1] = a[1]; s[0] = 0;",
+            's = "00"; bit[2] t = s; t[1] = m; s = t;',
+        ],
+    )
+    def test_branched_element_write_after_whole_assignment(self, simulator, statements):
+        """A register or an array assigned as a whole after branching is a copy of its own on
+        each path, so writing an element changes only the path that writes it."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit q;
+        output bit m;
+        output bit[2] s;
+        h q;
+        m = measure q;
+        // Reading m applies the measurement, so that the paths branch here.
+        int k = int(m);
+        s = "11";
+        {statements}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {f"{o['m']} {''.join(map(str, o['s']))}" for o in result.outputs} == {
+            "0 00",
+            "1 01",
+        }
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """

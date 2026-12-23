@@ -1660,10 +1660,11 @@ class ProgramContext(AbstractProgramContext):
         for path_idx in self._active_path_indices:
             path = self._paths[path_idx]
             framed_var = path.get_variable(name)
+            # Each path gets its own copy, since a register or an array is updated in place.
             framed_var.value = (
                 update_value(framed_var.value, value, flatten_indices(indices), var_type)
                 if indices
-                else value
+                else deepcopy(value)
             )
 
     def _mark_overwritten(self, variable: Identifier | IndexedIdentifier) -> None:
