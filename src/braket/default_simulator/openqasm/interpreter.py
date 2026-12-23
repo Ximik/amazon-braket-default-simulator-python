@@ -71,6 +71,7 @@ from .parser.openqasm_ast import (
     BoolType,
     Box,
     BranchingStatement,
+    CompoundStatement,
     BreakStatement,
     Cast,
     ClassicalArgument,
@@ -400,6 +401,11 @@ class Interpreter:
         self.context.add_reset(list(self.context.get_qubits(self._resolve_qubits(node.qubits))))
 
     @visit.register
+    def _(self, node: CompoundStatement) -> None:
+        with self.context.enter_scope():
+            self.visit(node.statements)
+
+    @visit.register
     def _(self, node: QuantumNop) -> None:
         for operand in node.operands:
             self.context.get_qubits(self._resolve_qubits(operand))
@@ -539,6 +545,8 @@ class Interpreter:
                 inlined_body += self._inline_gate_for_loop(statement)
             elif isinstance(statement, QuantumNop):
                 continue
+            elif isinstance(statement, CompoundStatement):
+                pending[:0] = statement.statements
             elif isinstance(statement, QuantumPhase):
                 statement.argument = self.visit(statement.argument)
                 statement.modifiers = self.visit(statement.modifiers)
