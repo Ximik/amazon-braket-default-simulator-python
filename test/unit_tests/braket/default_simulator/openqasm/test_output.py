@@ -11,6 +11,7 @@
 # ANY KIND, either express or implied. See the License for the specific
 # language governing permissions and limitations under the License.
 
+import math
 from collections import Counter
 
 import numpy as np
@@ -211,6 +212,30 @@ def test_simulator_single_path_outputs_replace_measurements():
     )
     _assert_outputs_only(result)
     assert result.outputs == [{"c": [1, 0], "ans": 42, "unset": None}] * 4
+
+
+def test_simulator_exact_float_outputs():
+    """A float variable that holds an exact value, such as `π` or `0.75 + ℇ`, is output as a float,
+    also after a mid-circuit measurement."""
+    for prefix in ("", "bit m = measure q;"):
+        result = _run(
+            f"""
+            OPENQASM 3.0;
+            output float a;
+            output float b;
+            output float c;
+            qubit q;
+            {prefix}
+            float x = 0.75;
+            x = x + pi;
+            a = pi;
+            b = x;
+            c = 0.5;
+            c += euler;
+            """,
+            shots=2,
+        )
+        assert result.outputs == [{"a": math.pi, "b": 0.75 + math.pi, "c": 0.5 + math.e}] * 2
 
 
 def test_simulator_branched_outputs_replace_measurements():
