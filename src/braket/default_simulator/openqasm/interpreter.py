@@ -528,7 +528,9 @@ class Interpreter:
         pending = list(body)
         while pending:
             statement = pending.pop(0)
-            if isinstance(statement, QuantumPhase):
+            if isinstance(statement, ForInLoop):
+                inlined_body += self._inline_gate_for_loop(statement)
+            elif isinstance(statement, QuantumPhase):
                 statement.argument = self.visit(statement.argument)
                 statement.modifiers = self.visit(statement.modifiers)
                 statement = fold_phase_modifiers(statement)
@@ -575,6 +577,29 @@ class Interpreter:
                         ctrl_qubits,
                         pow_modifiers,
                     )
+        return inlined_body
+
+    def _inline_gate_for_loop(self, node: ForInLoop) -> list[QuantumStatement]:
+        """Unrolls a `for` loop of a gate body; its set must not depend on gate parameters."""
+        index = self.visit(node.set_declaration)
+        if isinstance(index, RangeDefinition) and all(
+            bound is None or isinstance(bound, IntegerLiteral)
+            for bound in (index.start, index.end, index.step)
+        ):
+            index_values = [IntegerLiteral(x) for x in convert_range_def_to_range(index)]
+        elif isinstance(index, DiscreteSet) and all(
+            isinstance(value, IntegerLiteral) for value in index.values
+        ):
+            index_values = index.values
+        else:
+            raise TypeError(
+                "The set of a for loop in a gate body must be known when the gate is defined"
+            )
+        inlined_body = []
+        for i in index_values:
+            with self.context.enter_scope():
+                self.context.declare_variable(node.identifier.name, node.type, i)
+                inlined_body += self.inline_gate_def_body(deepcopy(node.block))
         return inlined_body
 
     @visit.register

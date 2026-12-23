@@ -3043,6 +3043,29 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
 
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "for uint i in [1:3] { x a; }",
+            "for uint i in [0:1] { pow(i + 1) @ rx(t / 3) a; }",
+            "for int i in {1, 1} { rx(t * i / 2) a; }",
+            "for uint i in [1:2] { for uint j in [i:2] { rx(t / 3) a; } }",
+            "for uint i in [1:3] { inv @ rx(-t / 3) a; }",
+        ],
+    )
+    def test_for_loop_in_gate_body(self, simulator, body):
+        """A for loop in a gate body is unrolled; each body here is rx(π) up to a phase."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g(t) a {{ {body} }}
+        qubit q;
+        bit b;
+        g(pi) q;
+        b = measure q;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"1": 10})
+
     def test_branched_measurement_into_range_destination(self, simulator):
         """A range destination writes one bit per measured qubit."""
         qasm = """
