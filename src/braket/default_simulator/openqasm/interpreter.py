@@ -1014,27 +1014,37 @@ class Interpreter:
 
     @visit.register
     def _(self, node: AliasStatement) -> None:
-        """Handle alias statements (let q1 = q, let combined = q1 ++ q2)."""
+        """Handle alias statements (let q1 = q, let part = q[1:2], let combined = q1 ++ q2[{0}])."""
         alias_name = node.target.name
         if isinstance(node.value, Identifier):
             # Simple alias: let q1 = q
             target = self._qubit_alias_target(node.value) or node.value
             qubits = self.context.get_qubits(target)
-        elif isinstance(node.value, Concatenation):
-            # Concatenation alias: let combined = q1 ++ q2
-            lhs = self._qubit_alias_target(node.value.lhs) or node.value.lhs
-            rhs = self._qubit_alias_target(node.value.rhs) or node.value.rhs
-            qubits = tuple(self.context.get_qubits(lhs)) + tuple(self.context.get_qubits(rhs))
+        else:
+            qubits = self._alias_qubits(node.value)
             # The qubits may come from several registers, so they get a register of their own.
             target = None
-        else:
-            raise NotImplementedError(f"Alias with {type(node.value).__name__} is not supported")
         if self.context.in_global_scope:
             self.context.qubit_mapping[alias_name] = qubits
             target = target or Identifier(alias_name)
         elif target is None:
             target = self.context.add_local_qubits(alias_name, qubits)
         self.context.declare_qubit_alias(alias_name, target)
+
+    def _alias_qubits(self, value) -> tuple[int, ...]:
+        """The qubits of the value of an alias: a name, an index of a name, or a concatenation
+        of these."""
+        if isinstance(value, Concatenation):
+            return self._alias_qubits(value.lhs) + self._alias_qubits(value.rhs)
+        if isinstance(value, Identifier):
+            return tuple(self.context.get_qubits(self._qubit_alias_target(value) or value))
+        if isinstance(value, IndexExpression) and isinstance(value.collection, Identifier):
+            index = value.index
+            if isinstance(index, DiscreteSet):
+                index = DiscreteSet([self.visit(v) for v in index.values])
+            indexed = IndexedIdentifier(value.collection, [index])
+            return tuple(self.context.get_qubits(self._resolve_qubits(indexed)))
+        raise NotImplementedError(f"Alias with {type(value).__name__} is not supported")
 
     @visit.register
     def _(self, node: Include) -> None:

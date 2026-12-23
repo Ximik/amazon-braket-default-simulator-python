@@ -2912,6 +2912,30 @@ class TestUnifiedMCMClassicalVariables:
         # q[1] is flipped exactly when q[0] was measured as 1.
         assert set(Counter(["".join(m) for m in result.measurements])) == {"00", "11"}
 
+    @pytest.mark.parametrize(
+        "alias, flipped, expected",
+        [
+            ("let s = r[1:2];", "s[0]", "010"),
+            ("let s = r[{2, 0}];", "s[0]", "001"),
+            ("let s = r[{int(2), int(0)}];", "s[int(1)]", "100"),
+            ("let s = r[0] ++ r[2];", "s[1]", "001"),
+            ("let s = r[{1, 2}] ++ r[{0}]; let u = s[{2, 0}];", "u[0]", "100"),
+            ("let s = r[1:2]; let u = s[1];", "u", "001"),
+        ],
+    )
+    def test_alias_of_index(self, simulator, alias, flipped, expected):
+        """An alias may be a slice, an index set or a concatenation of indexed registers."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[3] r;
+        bit[3] b;
+        {alias}
+        x {flipped};
+        b = measure r;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
+
     def test_branched_measurement_into_range_destination(self, simulator):
         """A range destination writes one bit per measured qubit."""
         qasm = """
