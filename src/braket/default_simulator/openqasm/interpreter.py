@@ -1328,6 +1328,9 @@ class Interpreter:
             return False
         if not isinstance(condition, _EVALUABLE):
             return True
+        if isinstance(condition, Cast):
+            # The target type is not an expression to evaluate.
+            return Interpreter._condition_needs_visit(condition.argument)
         return any(
             Interpreter._condition_needs_visit(getattr(condition, f.name))
             for f in fields(condition)
