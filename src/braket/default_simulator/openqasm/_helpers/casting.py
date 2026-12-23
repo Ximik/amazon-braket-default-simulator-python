@@ -22,6 +22,7 @@ import sympy
 from sympy import Symbol
 
 from ..parser.openqasm_ast import (
+    AngleLiteral,
     AngleType,
     ArrayLiteral,
     ArrayType,
@@ -142,10 +143,10 @@ def _(into: FloatType, variable: LiteralType) -> FloatLiteral:
 
 
 @cast_to.register
-def _(into: AngleType, variable: LiteralType) -> SymbolLiteral:
-    """Cast angle to float"""
+def _(into: AngleType, variable: LiteralType) -> AngleLiteral:
+    """Cast to angle, modulo 2π"""
     if into.size is None:
-        return SymbolLiteral(variable.value % (2 * sympy.pi))
+        return AngleLiteral(variable.value % (2 * sympy.pi))
     raise ValueError("Fixed-bit angles are not supported.")
 
 

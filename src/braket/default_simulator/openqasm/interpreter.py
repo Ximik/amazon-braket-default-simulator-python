@@ -58,6 +58,8 @@ from ._helpers.quantum import (
 from .circuit import Circuit
 from .parser.openqasm_ast import (
     AccessControl,
+    AngleLiteral,
+    AngleType,
     AliasStatement,
     ArrayLiteral,
     ArrayReferenceType,
@@ -148,6 +150,12 @@ _EVALUABLE = (
 
 
 _MAX_LOOP_ITERATIONS = 1_000
+
+
+def _gate_argument(value):
+    """An argument of a gate or a phase: a gate parameter is a float, so an angle gives its
+    value."""
+    return SymbolLiteral(value.value) if isinstance(value, AngleLiteral) else value
 
 
 class Interpreter:
@@ -550,7 +558,7 @@ class Interpreter:
             elif isinstance(statement, CompoundStatement):
                 pending[:0] = statement.statements
             elif isinstance(statement, QuantumPhase):
-                statement.argument = self.visit(statement.argument)
+                statement.argument = _gate_argument(self.visit(statement.argument))
                 statement.modifiers = self.visit(statement.modifiers)
                 statement = fold_phase_modifiers(statement)
                 if is_controlled(statement):
@@ -559,7 +567,9 @@ class Interpreter:
                     inlined_body.append(statement)
             else:
                 gate_name = statement.name.name
-                statement.arguments = self.visit(statement.arguments)
+                statement.arguments = [
+                    _gate_argument(a) for a in self.visit(statement.arguments)
+                ]
                 statement.modifiers = self.visit(statement.modifiers)
                 statement.qubits = self.visit(statement.qubits)
                 # A power of a gate with several statements is not the product of their powers,
@@ -641,7 +651,7 @@ class Interpreter:
                 self._visit_quantum_gate(node)
 
     def _visit_quantum_gate(self, node: QuantumGate) -> None:
-        arguments = self.visit(node.arguments)
+        arguments = [_gate_argument(a) for a in self.visit(node.arguments)]
         modifiers = self.visit(node.modifiers)
         if self.context.in_global_scope and modifiers:
             self._uses_advanced_language_features = True
@@ -784,7 +794,7 @@ class Interpreter:
                 self._visit_quantum_phase(deepcopy(node))
 
     def _visit_quantum_phase(self, node: QuantumPhase) -> None:
-        node.argument = self.visit(node.argument)
+        node.argument = _gate_argument(self.visit(node.argument))
         node.modifiers = self.visit(node.modifiers)
         node = fold_phase_modifiers(node)
         if not is_controlled(node):
@@ -977,7 +987,10 @@ class Interpreter:
                 rvalue = FloatLiteral(float(rvalue.value))
         if isinstance(lvalue, IndexedIdentifier):
             lvalue.indices = self.visit(lvalue.indices)
-        elif not isinstance(rvalue, SymbolLiteral):
+        elif not isinstance(rvalue, SymbolLiteral) or isinstance(
+            self.context.get_type(lvalue.name), AngleType
+        ):
+            # An angle is kept modulo 2π, also when the assigned value is exact.
             rvalue = cast_to(self.context.get_type(lvalue.name), rvalue)
         self.context.update_value(lvalue, rvalue)
         self.context.track_mcm_dependency(lvalue_name, self._assignment_dependencies(node))
