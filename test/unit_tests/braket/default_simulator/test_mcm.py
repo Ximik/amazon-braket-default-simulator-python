@@ -3734,6 +3734,33 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert {o["n"] for o in result.outputs} == {1}
 
+    @pytest.mark.parametrize(
+        "condition",
+        ["v < sizeof(arr) + sizeof(m, 1) && b", "b && v < 3", "v < 3 || b && v < 7"],
+    )
+    def test_measured_bit_and_sizeof_in_condition_after_branching(self, simulator, condition):
+        """A measured scalar bit is an operand of && and ||, and sizeof is evaluated per path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        array[int, 3] arr = {{1, 2, 3}};
+        array[int, 2, 4] m;
+        bit b;
+        output int n;
+        h q[0];
+        b = measure q[0];
+        int v = 0;
+        while ({condition}) {{ v += 1; }}
+        n = v;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        expected = {
+            "v < sizeof(arr) + sizeof(m, 1) && b": {0, 7},
+            "b && v < 3": {0, 3},
+            "v < 3 || b && v < 7": {3, 7},
+        }[condition]
+        assert {o["n"] for o in result.outputs} == expected
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """

@@ -62,6 +62,7 @@ from ._helpers.casting import (
     is_none_like,
 )
 from ._helpers.functions import (
+    builtin_functions,
     evaluate_binary_expression,
     evaluate_unary_expression,
 )
@@ -94,6 +95,7 @@ from .parser.openqasm_ast import (
     QuantumGateDefinition,
     QuantumGateModifier,
     RangeDefinition,
+    SizeOf,
     SubroutineDefinition,
     SymbolLiteral,
     UintType,
@@ -2100,6 +2102,11 @@ class ProgramContext(AbstractProgramContext):
                 )
             case DiscreteSet(values=values):
                 return DiscreteSet(values=[self._evaluate_expression(v) for v in values])
+            case SizeOf(target=target, index=index):
+                return builtin_functions["sizeof"](
+                    self._evaluate_expression(target),
+                    self._evaluate_expression(index) if index is not None else None,
+                )
             case list():
                 return [self._evaluate_expression(item) for item in expression]
             # The interpreter pre-evaluates unsupported node types (e.g., FunctionCall,
@@ -2615,14 +2622,15 @@ def _with_bit(value: Any, element: int, bit: int) -> Any:
     """Return ``value`` with register element ``element`` set to ``bit``.
 
     A sized bit register is an ``ArrayLiteral`` and is updated in place; a scalar
-    ``bit`` (a register of size 1) is replaced by the new literal. Register elements
-    are stored as ``BooleanLiteral`` so the register can still be cast to its
-    declared ``bit[n]`` type (e.g. when copied with ``out = c``).
+    ``bit`` (a register of size 1) is replaced by the new literal. Bits are stored as
+    ``BooleanLiteral``, as an assignment to a ``bit`` stores them, so the register can
+    still be cast to its declared type (e.g. when copied with ``out = c``) and a scalar
+    ``bit`` can be an operand of ``&&``.
     """
     if isinstance(value, ArrayLiteral):
         value.values[element] = BooleanLiteral(value=bool(bit))
         return value
-    return IntegerLiteral(value=bit)
+    return BooleanLiteral(value=bool(bit))
 
 
 def _feedback_key_identifier(feedback_key: int) -> Identifier:
