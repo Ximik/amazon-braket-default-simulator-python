@@ -47,12 +47,13 @@ from ._helpers.functions import (
 )
 from ._helpers.quantum import (
     convert_phase_to_gate,
+    fold_phase_modifiers,
     get_ctrl_modifiers,
     get_pow_modifiers,
-    invert_phase,
     is_controlled,
     is_inverted,
     modify_body,
+    operations_matrix,
 )
 from .circuit import Circuit
 from .parser.openqasm_ast import (
@@ -524,24 +525,27 @@ class Interpreter:
 
     def inline_gate_def_body(self, body: list[QuantumStatement]) -> list[QuantumStatement]:
         inlined_body = []
-        for statement in body:
+        pending = list(body)
+        while pending:
+            statement = pending.pop(0)
             if isinstance(statement, QuantumPhase):
                 statement.argument = self.visit(statement.argument)
                 statement.modifiers = self.visit(statement.modifiers)
-                if is_inverted(statement):
-                    statement = invert_phase(statement)
+                statement = fold_phase_modifiers(statement)
                 if is_controlled(statement):
-                    statement = convert_phase_to_gate(statement)
-                # statement is a quantum phase instruction
+                    pending[:0] = convert_phase_to_gate(statement)
                 else:
                     inlined_body.append(statement)
-            # this includes converted phase instructions
-            if isinstance(statement, QuantumGate):
+            else:
                 gate_name = statement.name.name
                 statement.arguments = self.visit(statement.arguments)
                 statement.modifiers = self.visit(statement.modifiers)
                 statement.qubits = self.visit(statement.qubits)
-                if self.context.is_builtin_gate(gate_name):
+                # A power of a gate with several statements is not the product of their powers,
+                # so it is applied as a whole when the gate is called.
+                if self.context.is_builtin_gate(gate_name) or get_pow_modifiers(
+                    statement.modifiers
+                ):
                     inlined_body.append(statement)
                 else:
                     with self.context.enter_scope():
@@ -652,7 +656,9 @@ class Interpreter:
                 qubits,
                 modifiers,
             )
-        else:
+        elif not get_pow_modifiers(modifiers) or not self._apply_gate_power(
+            node, arguments, modifiers, qubits
+        ):
             with self.context.enter_scope():
                 gate_def = self.context.get_gate_definition(gate_name)
 
@@ -684,11 +690,44 @@ class Interpreter:
                     self.context.declare_variable(param_defined.name, FloatLiteral, param_called)
 
                 for statement in deepcopy(modified_gate_body):
-                    if isinstance(statement, QuantumGate):
-                        self.visit(statement)
-                    else:  # QuantumPhase
-                        phase = self.visit(statement.argument)
-                        self.handle_phase(phase, qubits)
+                    self.visit(statement)
+
+    def _apply_gate_power(
+        self,
+        node: QuantumGate,
+        arguments: list,
+        modifiers: list[QuantumGateModifier],
+        qubits: list[Identifier | IndexedIdentifier],
+    ) -> bool:
+        """Applies a user-defined gate with pow modifiers as one unitary: the matrix of its body,
+        raised to the product of their exponents. Returns False if the context cannot collect the
+        instructions of the body.
+        """
+        ctrl_modifiers = get_ctrl_modifiers(modifiers)
+        num_ctrl = sum(mod.argument.value for mod in ctrl_modifiers)
+        ctrl_qubits = qubits[:num_ctrl]
+        gate_qubits = qubits[num_ctrl:]
+        inv_modifiers = [mod for mod in modifiers if mod.modifier == GateModifierName.inv]
+        base = QuantumGate(inv_modifiers, node.name, node.arguments, gate_qubits)
+        with self.context.capture_instructions() as operations:
+            if operations is None:
+                return False
+            self._apply_gate(base, arguments, inv_modifiers, gate_qubits)
+        gate_targets = sum((self.context.get_qubits(q) for q in gate_qubits), ())
+        ctrl_targets = sum((self.context.get_qubits(q) for q in ctrl_qubits), ())
+        power = 1
+        for mod in get_pow_modifiers(modifiers):
+            power *= mod.argument.value
+        ctrl_state = []
+        for mod in ctrl_modifiers:
+            ctrl_state += [int(mod.modifier == GateModifierName.ctrl)] * mod.argument.value
+        self.context.add_custom_unitary(
+            operations_matrix(operations, gate_targets),
+            ctrl_targets + gate_targets,
+            ctrl_state,
+            power,
+        )
+        return True
 
     @visit.register
     def _(self, node: QuantumPhase) -> None:
@@ -703,12 +742,15 @@ class Interpreter:
     def _visit_quantum_phase(self, node: QuantumPhase) -> None:
         node.argument = self.visit(node.argument)
         node.modifiers = self.visit(node.modifiers)
-        if is_inverted(node):
-            node = invert_phase(node)
-        if is_controlled(node):
-            self.visit(convert_phase_to_gate(node))
-        else:
+        node = fold_phase_modifiers(node)
+        if not is_controlled(node):
             self.handle_phase(node.argument)
+            return
+        for statement in convert_phase_to_gate(node):
+            if isinstance(statement, QuantumGate):
+                self.visit(statement)
+            else:
+                self._visit_quantum_phase(statement)
 
     @visit.register
     def _(self, node: QuantumGateModifier) -> QuantumGateModifier:

@@ -14,7 +14,8 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from copy import copy, deepcopy
 from dataclasses import fields
 from functools import singledispatchmethod
@@ -1049,13 +1050,24 @@ class AbstractProgramContext(ABC):
         self,
         unitary: np.ndarray,
         target: tuple[int, ...],
+        ctrl_modifiers: list[int] = (),
+        power: float = 1,
     ) -> None:
         """Add a custom Unitary instruction to the circuit
         Args:
-            unitary (np.ndarray): unitary matrix
+            unitary (np.ndarray): unitary matrix on the target qubits
             target (tuple[int, ...]): control_qubits + target_qubits
+            ctrl_modifiers (list[int]): Quantum state on which to control the operation.
+            power (float): Integer or fractional power to raise the unitary to.
         """
         raise NotImplementedError
+
+    @contextmanager
+    def capture_instructions(self) -> Iterator[list | None]:
+        """Within the block, collect the gate and phase instructions in the yielded list instead
+        of adding them to the circuit. Yields None if the context cannot do this.
+        """
+        yield None
 
     def add_noise_instruction(
         self, noise_instruction: str, target: list[int], probabilities: list[float]
@@ -1350,6 +1362,8 @@ class ProgramContext(AbstractProgramContext):
         super().__init__()
         self._circuit = circuit or Circuit()
         self._simulator = simulator
+        # The list collecting instructions within capture_instructions, else None.
+        self._captured_instructions: list | None = None
 
         # Path tracking for branched simulation (MCM support)
         self._paths: list[SimulationPath] = [SimulationPath()]
@@ -1663,14 +1677,29 @@ class ProgramContext(AbstractProgramContext):
         if any(qubit_set.intersection(entry[0]) for entry in self._pending_mcm_targets):
             self._apply_pending_mcm_targets()
 
-    def add_phase_instruction(self, target: tuple[int], phase_value: int):
+    @contextmanager
+    def capture_instructions(self) -> Iterator[list]:
+        outer = self._captured_instructions
+        self._captured_instructions = []
+        try:
+            yield self._captured_instructions
+        finally:
+            self._captured_instructions = outer
+
+    def _add_instruction(self, instruction, target: tuple[int, ...]) -> None:
+        """Add a gate or phase instruction to the circuit, or to the active paths if branched."""
+        if self._captured_instructions is not None:
+            self._captured_instructions.append(instruction)
+            return
         self._flush_pending_mcm_for_qubits(target)
-        phase_instruction = GPhase(target, phase_value)
         if self._is_branched:
             for path in self.active_paths:
-                path.add_instruction(phase_instruction)
+                path.add_instruction(instruction)
         else:
-            self._circuit.add_instruction(phase_instruction)
+            self._circuit.add_instruction(instruction)
+
+    def add_phase_instruction(self, target: tuple[int], phase_value: int):
+        self._add_instruction(GPhase(target, phase_value), target)
 
     def add_gate_instruction(
         self, gate_name: str, target: tuple[int, ...], params, ctrl_modifiers: list[int], power: int
@@ -1678,15 +1707,10 @@ class ProgramContext(AbstractProgramContext):
         if gate_name in _CLASSICAL_CONTROL_GATES:
             _CLASSICAL_CONTROL_GATES[gate_name](self, target, params)
             return
-        self._flush_pending_mcm_for_qubits(target)
         instruction = BRAKET_GATES[gate_name](
             target, *params, ctrl_modifiers=ctrl_modifiers, power=power
         )
-        if self._is_branched:
-            for path in self.active_paths:
-                path.add_instruction(instruction)
-        else:
-            self._circuit.add_instruction(instruction)
+        self._add_instruction(instruction, target)
 
     def _handle_measure_ff(self, target: tuple[int, ...], params) -> None:
         """Translate ``measure_ff(key) q`` into a classical-destination measurement.
@@ -1740,14 +1764,11 @@ class ProgramContext(AbstractProgramContext):
         self,
         unitary: np.ndarray,
         target: tuple[int, ...],
+        ctrl_modifiers: list[int] = (),
+        power: float = 1,
     ) -> None:
-        self._flush_pending_mcm_for_qubits(target)
-        instruction = Unitary(target, unitary)
-        if self._is_branched:
-            for path in self.active_paths:
-                path.add_instruction(instruction)
-        else:
-            self._circuit.add_instruction(instruction)
+        instruction = Unitary(target, unitary, ctrl_modifiers=ctrl_modifiers, power=power)
+        self._add_instruction(instruction, target)
 
     def add_noise_instruction(
         self, noise_instruction: str, target: list[int], probabilities: list[float]

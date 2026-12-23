@@ -1184,7 +1184,7 @@ class Unitary(GateOperation):
             power=power,
         )
         clone = np.array(matrix, dtype=complex)
-        check_matrix_dimensions(clone, self._targets)
+        check_matrix_dimensions(clone, self._targets[len(self._ctrl_modifiers) :])
         check_unitary(clone)
         self._matrix = clone
 
@@ -1242,15 +1242,15 @@ class U(GateOperation):
         theta_float = float(self._theta)
         phi_float = float(self._phi)
         lambda_float = float(self._lambda)
-        cos = np.cos(theta_float / 2).astype(complex)
-        sin = np.sin(theta_float / 2).astype(complex)
+        # The specification's U, which is e^{iθ/2} times the U of Qiskit.
+        exp_theta = np.exp(1j * theta_float)
         exp_lambda = np.exp(1j * lambda_float)
         exp_phi = np.exp(1j * phi_float)
         exp_phi_lambda = np.exp(1j * (phi_float + lambda_float))
-        return np.array(
+        return 0.5 * np.array(
             [
-                [cos, -exp_lambda * sin],
-                [exp_phi * sin, exp_phi_lambda * cos],
+                [1 + exp_theta, -1j * exp_lambda * (1 - exp_theta)],
+                [1j * exp_phi * (1 - exp_theta), exp_phi_lambda * (1 + exp_theta)],
             ],
             dtype=complex,
         )

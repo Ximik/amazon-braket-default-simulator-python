@@ -989,7 +989,7 @@ def test_gate_inv():
 def test_gate_ctrl():
     qasm = """
     int[8] two = 2;
-    gate x a { U(π, 0, π) a; }
+    gate x a { U(π, 0, π) a; gphase(-π/2); }
     gate cx c, a {
         ctrl @ x c, a;
     }
@@ -1051,7 +1051,7 @@ def test_gate_ctrl_global():
 def test_neg_gate_ctrl():
     qasm = """
     int[8] two = 2;
-    gate x a { U(π, 0, π) a; }
+    gate x a { U(π, 0, π) a; gphase(-π/2); }
     gate cx c, a {
         negctrl @ x c, a;
     }
@@ -1101,7 +1101,7 @@ def test_neg_gate_ctrl():
 def test_pow():
     qasm = """
     int[8] two = 2;
-    gate x a { U(π, 0, π) a; }
+    gate x a { U(π, 0, π) a; gphase(-π/2); }
     gate cx c, a {
         pow(1) @ ctrl @ x c, a;
     }
@@ -1157,13 +1157,13 @@ def test_gphase():
 
     int[8] two = 2;
 
-    gate x a { U(π, 0, π) a; }
+    gate x a { U(π, 0, π) a; gphase(-π/2); }
     gate cx c, a { ctrl @ x c, a; }
     gate phase c, a {
         gphase(π/2);
         pow(1) @ ctrl(two) @ gphase(π) c, a;
     }
-    gate h a { U(π/2, 0, π) a; }
+    gate h a { U(π/2, 0, π) a; gphase(-π/4); }
 
     h qs[0];
     cx qs[0], qs[1];
@@ -1179,15 +1179,21 @@ def test_gphase():
     assert np.allclose(simulation.state_vector, [-1 / np.sqrt(2), 0, 0, 1 / np.sqrt(2)])
 
 
-def test_no_neg_ctrl_phase():
+def test_neg_ctrl_phase():
     qasm = """
-    gate bad_phase a {
-        negctrl @ gphase(π/2);
+    qubit[2] q;
+    gate neg_phase(t) a {
+        negctrl @ gphase(t) a;
     }
+    h q[0];
+    negctrl @ gphase(π/2) q[0];
+    h q[1];
+    neg_phase(π) q[1];
     """
-    no_negctrl = "negctrl modifier undefined for gphase operation"
-    with pytest.raises(ValueError, match=no_negctrl):
-        Interpreter().run(qasm)
+    circuit = Interpreter().build_circuit(qasm)
+    simulation = StateVectorSimulation(2, 1, 1)
+    simulation.evolve(circuit.instructions)
+    assert np.allclose(simulation.state_vector, [-0.5j, 0.5j, -0.5, 0.5])
 
 
 def test_if():

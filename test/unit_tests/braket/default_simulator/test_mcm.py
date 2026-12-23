@@ -2971,6 +2971,8 @@ class TestUnifiedMCMClassicalVariables:
             ("inv @ g(t) a; g(t) a;", "0"),
             ("inv @ gphase(t); gphase(t);", "0"),
             ("inv @ gphase(t / 2); gphase(t / 2);", "0"),
+            # Twice the inverse is a phase of -π on the control: it ends in |1>.
+            ("inv @ g(t) a; inv @ g(t) a;", "1"),
         ],
     )
     def test_inverse_phase_of_gate_parameter(self, simulator, body, expected):
@@ -2985,6 +2987,58 @@ class TestUnifiedMCMClassicalVariables:
         ctrl @ k(pi / 2) q[0], q[1];
         h q[0];
         b = measure q[0];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
+
+    @pytest.mark.parametrize(
+        "call",
+        [
+            "ctrl @ g(pi) q[0], q[1];",
+            "ctrl @ inv @ g(pi) q[0], q[1];",
+            "ctrl @ pow(2) @ g(pi / 2) q[0], q[1];",
+            "negctrl @ g(pi) q[0], q[1];",
+            "ctrl @ x2 q[0], q[1];",
+        ],
+    )
+    def test_controlled_phase_in_gate_body(self, simulator, call):
+        """A global phase in the body of a controlled gate is a phase on the control, here a
+        phase of π that turns |+> into |->."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g(t) a {{ gphase(t); }}
+        gate x2 a {{ U(pi, 0, pi) a; U(pi, 0, pi) a; }}
+        qubit[2] q;
+        bit b;
+        h q[0];
+        {call}
+        h q[0];
+        b = measure q[0];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"1": 10})
+
+    @pytest.mark.parametrize(
+        "call, expected",
+        [
+            # (HX)² is ZX, which takes |0> to -|1>; x² h² would leave |0>.
+            ("pow(2) @ g q[1];", "01"),
+            ("x q[0]; ctrl @ pow(2) @ g q[0], q[1];", "11"),
+            ("negctrl @ pow(2) @ g q[0], q[1];", "01"),
+            ("pow(1) @ pow(2) @ inv @ g q[1];", "01"),
+            # The square root of g, squared, is g; HX takes |0> to |->.
+            ("pow(0.5) @ g q[1]; pow(0.5) @ g q[1]; h q[1];", "01"),
+        ],
+    )
+    def test_power_of_gate_with_several_statements(self, simulator, call, expected):
+        """pow(k) @ g raises the whole body of g to the power k."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g a {{ x a; h a; }}
+        qubit[2] q;
+        bit[2] b;
+        {call}
+        b = measure q;
         """
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})

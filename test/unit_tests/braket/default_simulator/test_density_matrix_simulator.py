@@ -505,15 +505,15 @@ def test_gphase():
 
     int[8] two = 2;
 
-    gate x a { U(π, 0, π) a; }
+    gate x a { U(π, 0, π) a; gphase(-π/2); }
     gate cx c, a { ctrl @ x c, a; }
     gate phase c, a {
         gphase(π/2);
         pow(1) @ ctrl(two) @ gphase(π) c, a;
     }
-    gate h a { U(π/2, 0, π) a; }
+    gate h a { U(π/2, 0, π) a; gphase(-π/4); }
 
-    inv @ U(π/2, 0, π) qs[0];
+    inv @ h qs[0];
     cx qs[0], qs[1];
     phase qs[0], qs[1];
 

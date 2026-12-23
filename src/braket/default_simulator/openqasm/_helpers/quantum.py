@@ -11,7 +11,12 @@
 # ANY KIND, either express or implied. See the License for the specific
 # language governing permissions and limitations under the License.
 
+import numpy as np
+
+from ...gate_operations import GPhase
 from ..parser.openqasm_ast import (
+    BinaryExpression,
+    BinaryOperator,
     FloatLiteral,
     GateModifierName,
     Identifier,
@@ -25,17 +30,31 @@ from ..parser.openqasm_ast import (
 )
 
 
-def invert_phase(phase: QuantumPhase) -> QuantumPhase:
-    """Invert a quantum phase"""
-    new_modifiers = [mod for mod in phase.modifiers if mod.modifier != GateModifierName.inv]
+def _negate(argument):
+    """The negation of a phase. In a gate definition the phase may be an expression of the gate's
+    parameters."""
+    if hasattr(argument, "value"):
+        return FloatLiteral(-argument.value)
+    return UnaryExpression(UnaryOperator["-"], argument)
+
+
+def _multiply(argument, factor):
+    """The product of a phase and the exponent of a pow modifier."""
+    if hasattr(argument, "value") and hasattr(factor, "value"):
+        return FloatLiteral(argument.value * factor.value)
+    return BinaryExpression(BinaryOperator["*"], argument, factor)
+
+
+def fold_phase_modifiers(phase: QuantumPhase) -> QuantumPhase:
+    """A quantum phase with its inv and pow modifiers folded into its argument, since
+    pow(k) @ gphase(γ) is gphase(kγ); its control modifiers are kept."""
     argument = phase.argument
-    # In a gate definition the phase may be an expression of the gate's parameters.
-    new_param = (
-        FloatLiteral(-argument.value)
-        if hasattr(argument, "value")
-        else UnaryExpression(UnaryOperator["-"], argument)
-    )
-    return QuantumPhase(new_modifiers, new_param, phase.qubits)
+    for mod in phase.modifiers:
+        if mod.modifier == GateModifierName.pow:
+            argument = _multiply(argument, mod.argument)
+    if is_inverted(phase):
+        argument = _negate(argument)
+    return QuantumPhase(get_ctrl_modifiers(phase.modifiers), argument, phase.qubits)
 
 
 def is_inverted(quantum_op: QuantumGate | QuantumPhase) -> bool:
@@ -60,26 +79,26 @@ def is_controlled(phase: QuantumPhase) -> bool:
     return False
 
 
-def convert_phase_to_gate(controlled_phase: QuantumPhase) -> QuantumGate:
-    """Convert a controlled quantum phase into a quantum gate"""
+def convert_phase_to_gate(controlled_phase: QuantumPhase) -> list[QuantumStatement]:
+    """Convert a controlled quantum phase, whose inv and pow modifiers are folded, into a phase
+    gate on its last control qubit, controlled by the others. A phase controlled by the last
+    qubit being 0 is the phase, then the inverse phase when that qubit is 1."""
     ctrl_modifiers = get_ctrl_modifiers(controlled_phase.modifiers)
-    first_ctrl_modifier = ctrl_modifiers[-1]
-    if first_ctrl_modifier.modifier == GateModifierName.negctrl:
-        raise ValueError("negctrl modifier undefined for gphase operation")
-    if first_ctrl_modifier.argument.value == 1:
-        ctrl_modifiers.pop()
-    else:
-        ctrl_modifiers[-1].argument.value -= 1
-    return QuantumGate(
-        ctrl_modifiers,
-        Identifier("U"),
-        [
-            IntegerLiteral(0),
-            IntegerLiteral(0),
-            controlled_phase.argument,
-        ],
-        controlled_phase.qubits,
-    )
+    last = ctrl_modifiers[-1]
+    rest = ctrl_modifiers[:-1]
+    if last.argument.value > 1:
+        rest.append(QuantumGateModifier(last.modifier, IntegerLiteral(last.argument.value - 1)))
+    argument = controlled_phase.argument
+    qubits = controlled_phase.qubits
+
+    def phase_gate(angle):
+        return QuantumGate(
+            list(rest), Identifier("U"), [IntegerLiteral(0), IntegerLiteral(0), angle], qubits
+        )
+
+    if last.modifier == GateModifierName.ctrl:
+        return [phase_gate(argument)]
+    return [phase_gate(_negate(argument)), QuantumPhase(list(rest), argument, qubits[:-1])]
 
 
 def get_ctrl_modifiers(modifiers: list[QuantumGateModifier]) -> list[QuantumGateModifier]:
@@ -109,7 +128,41 @@ def modify_body(
         for s in body:
             s.modifiers.insert(0, QuantumGateModifier(GateModifierName.inv, None))
     for s in body:
-        if isinstance(s, QuantumGate) or is_controlled(s):
-            s.modifiers = ctrl_modifiers + pow_modifiers + s.modifiers
-            s.qubits = ctrl_qubits + s.qubits
+        # A global phase in the body becomes a phase on the control qubits.
+        s.modifiers = ctrl_modifiers + pow_modifiers + s.modifiers
+        s.qubits = ctrl_qubits + s.qubits
     return body
+
+
+def operations_matrix(operations: list, qubits: tuple[int, ...]) -> np.ndarray:
+    """The unitary of a sequence of gate and phase operations on ``qubits``, the first of them
+    the most significant."""
+    position = {qubit: i for i, qubit in enumerate(qubits)}
+    count = len(qubits)
+    total = np.eye(2**count, dtype=complex)
+    for operation in operations:
+        if isinstance(operation, GPhase):
+            total = operation.matrix[0, 0] * total
+            continue
+        num_ctrl = len(operation.control_state)
+        controls = [position[q] for q in operation.targets[:num_ctrl]]
+        targets = [position[q] for q in operation.targets[num_ctrl:]]
+        matrix = operation.matrix
+        full = np.zeros((2**count, 2**count), dtype=complex)
+        for column in range(2**count):
+            bits = [(column >> (count - 1 - i)) & 1 for i in range(count)]
+            if any(bits[c] != state for c, state in zip(controls, operation.control_state)):
+                full[column, column] = 1
+                continue
+            sub = 0
+            for t in targets:
+                sub = 2 * sub + bits[t]
+            for row in range(2 ** len(targets)):
+                for k, t in enumerate(targets):
+                    bits[t] = (row >> (len(targets) - 1 - k)) & 1
+                index = 0
+                for bit in bits:
+                    index = 2 * index + bit
+                full[index, column] += matrix[row, sub]
+        total = full @ total
+    return total
