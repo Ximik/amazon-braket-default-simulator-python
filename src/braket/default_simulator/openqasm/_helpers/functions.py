@@ -197,6 +197,11 @@ def evaluate_binary_expression(
 ) -> LiteralType:
     """Evaluate a binary expression between two literals"""
     result_type = resolve_type_hierarchy(lhs, rhs)
+    if result_type is SymbolLiteral:
+        # sympy does not take Python bools, as a bit is stored: `b * π`.
+        lhs, rhs = (
+            IntegerLiteral(int(x.value)) if isinstance(x, BooleanLiteral) else x for x in (lhs, rhs)
+        )
     func = operator_maps[result_type].get(op)
     if not func:
         raise TypeError(f"Invalid operator {op.name} for {result_type.__name__}")

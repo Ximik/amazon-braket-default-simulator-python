@@ -11,6 +11,8 @@
 # ANY KIND, either express or implied. See the License for the specific
 # language governing permissions and limitations under the License.
 
+import math
+
 import pytest
 from collections import Counter
 
@@ -3760,6 +3762,25 @@ class TestUnifiedMCMClassicalVariables:
             "v < 3 || b && v < 7": {3, 7},
         }[condition]
         assert {o["n"] for o in result.outputs} == expected
+
+    def test_bit_times_pi(self, simulator):
+        """A bit, assigned or measured, multiplies π."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit q;
+        bit c = 1;
+        bit d;
+        output float f;
+        output float g;
+        x q;
+        d = measure q;
+        angle t = pi / 4 + c * pi / 2;
+        angle u = pi / 4 + d * pi;
+        f = float(t);
+        g = float(u);
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        assert result.outputs[0] == pytest.approx({"f": 3 * math.pi / 4, "g": 5 * math.pi / 4})
 
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
