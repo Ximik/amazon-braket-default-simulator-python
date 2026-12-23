@@ -3583,6 +3583,25 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert {o["r"] for o in result.outputs} == {True}
 
+    def test_angle_comparisons(self, simulator):
+        """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit q;
+        output bool same;
+        output bool larger;
+        output uint ratio;
+        x q;
+        bit m = measure q;
+        angle a = pi / 2;
+        angle b = a * (int(m) + 1);
+        same = b == angle(pi);
+        larger = b > a;
+        ratio = b / a;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert {(o["same"], o["larger"], o["ratio"]) for o in result.outputs} == {(True, True, 2)}
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """
