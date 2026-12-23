@@ -97,13 +97,22 @@ operator_maps = {
         getattr(BinaryOperator, "/"): lambda x, y: SymbolLiteral(x.value / y.value),
         getattr(BinaryOperator, "**"): lambda x, y: SymbolLiteral(x.value**y.value),
         getattr(UnaryOperator, "-"): lambda x: SymbolLiteral(-x.value),
-        # returns bool, for values that are numbers, such as angles
-        getattr(BinaryOperator, "=="): lambda x, y: BooleanLiteral(bool(x.value == y.value)),
-        getattr(BinaryOperator, "!="): lambda x, y: BooleanLiteral(bool(x.value != y.value)),
-        getattr(BinaryOperator, "<"): lambda x, y: BooleanLiteral(bool(x.value < y.value)),
-        getattr(BinaryOperator, ">"): lambda x, y: BooleanLiteral(bool(x.value > y.value)),
-        getattr(BinaryOperator, "<="): lambda x, y: BooleanLiteral(bool(x.value <= y.value)),
-        getattr(BinaryOperator, ">="): lambda x, y: BooleanLiteral(bool(x.value >= y.value)),
+        # returns bool, for values that are numbers, such as angles. They are compared as
+        # floats: an exact `pi / 5` and the float it rounds to are the same angle.
+        getattr(BinaryOperator, "=="): lambda x, y: BooleanLiteral(
+            float(x.value) == float(y.value)
+        ),
+        getattr(BinaryOperator, "!="): lambda x, y: BooleanLiteral(
+            float(x.value) != float(y.value)
+        ),
+        getattr(BinaryOperator, "<"): lambda x, y: BooleanLiteral(float(x.value) < float(y.value)),
+        getattr(BinaryOperator, ">"): lambda x, y: BooleanLiteral(float(x.value) > float(y.value)),
+        getattr(BinaryOperator, "<="): lambda x, y: BooleanLiteral(
+            float(x.value) <= float(y.value)
+        ),
+        getattr(BinaryOperator, ">="): lambda x, y: BooleanLiteral(
+            float(x.value) >= float(y.value)
+        ),
     },
     BooleanLiteral: {
         # returns bool

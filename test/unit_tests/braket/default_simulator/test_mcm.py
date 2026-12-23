@@ -3826,6 +3826,21 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {(o["a"], o["r"][0]) for o in result.outputs} == {(0, 0), (1, 1)}
 
+    def test_exact_angle_equals_its_float(self, simulator):
+        """An exact angle such as pi / 5 equals the angle of the float it rounds to."""
+        qasm = """
+        OPENQASM 3.0;
+        angle th = pi / 5;
+        output bool gt;
+        output bool eq;
+        output bool le;
+        gt = th > angle(1.0 * float(th));
+        eq = th == angle(float(th));
+        le = th <= angle(float(th));
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        assert result.outputs[0] == {"gt": False, "eq": True, "le": True}
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """
