@@ -62,6 +62,7 @@ from ._helpers.casting import (
     is_none_like,
 )
 from ._helpers.functions import (
+    builtin_constants,
     builtin_functions,
     evaluate_binary_expression,
     evaluate_unary_expression,
@@ -2076,6 +2077,9 @@ class ProgramContext(AbstractProgramContext):
                 return expression
             case BitstringLiteral():
                 return convert_string_to_bool_array(expression)
+            case Identifier(name=name) if name in builtin_constants:
+                # As in the interpreter, a built-in constant is not looked up as a variable.
+                return builtin_constants[name]
             case Identifier():
                 return self.get_value_by_identifier(expression)
             case BinaryExpression(lhs=lhs, rhs=rhs, op=op):
