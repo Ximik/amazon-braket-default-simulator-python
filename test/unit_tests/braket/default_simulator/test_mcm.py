@@ -3370,6 +3370,22 @@ class TestUnifiedMCMClassicalVariables:
         outcomes = {f"{int(o['r'])} {''.join(map(str, o['c']))}" for o in result.outputs}
         assert outcomes == expected
 
+    @pytest.mark.parametrize("argument", ["2 * pi", "f - 8.0 + 2 * pi", "-2 * pi"])
+    def test_gate_parameter_is_an_angle(self, simulator, argument):
+        """A gate parameter is an angle: its body sees the argument modulo 2π, so half of 2π
+        is 0, not π."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g(t) a {{ rx(t / 2) a; }}
+        qubit q;
+        bit b;
+        float f = 8.0;
+        g({argument}) q;
+        b = measure q;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"0": 10})
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """

@@ -58,6 +58,7 @@ from ._helpers.quantum import (
 from .circuit import Circuit
 from .parser.openqasm_ast import (
     AccessControl,
+    AngleType,
     AliasStatement,
     ArrayLiteral,
     ArrayReferenceType,
@@ -729,7 +730,10 @@ class Interpreter:
                 for qubit_called, qubit_defined in zip(gate_qubits, gate_def.qubits):
                     self.context.declare_qubit_alias(qubit_defined.name, qubit_called)
 
+                # A parameter is an angle, so the body sees its argument modulo 2π.
                 for param_called, param_defined in zip(arguments, gate_def.arguments):
+                    if is_literal(param_called):
+                        param_called = cast_to(AngleType(), param_called)
                     self.context.declare_variable(param_defined.name, FloatLiteral, param_called)
 
                 for statement in deepcopy(modified_gate_body):
