@@ -1331,6 +1331,47 @@ class AbstractProgramContext(ABC):
         Override to raise NotImplementedError if break is not supported.
         """
 
+    @contextmanager
+    def control_frame(self, is_loop: bool):
+        """Delimit a loop (``is_loop``) or a subroutine call: the paths that leave it by
+        ``break``, ``continue`` or ``return`` are set aside here by ``escape`` and resumed by
+        the ``resume_*`` methods.
+
+        Default behavior: no paths to set aside; a signal leaves the construct on every path.
+        """
+        yield
+
+    def start_iteration(self) -> None:
+        """Called by the interpreter at the start of each iteration of a loop body."""
+
+    def escape(self, signal: Exception) -> bool:
+        """Set aside the active paths, which leave by ``signal``, in the innermost loop or
+        subroutine it leads out of, leaving no path active.
+
+        Returns:
+            bool: False if the signal leaves on every path instead, so it must propagate.
+        """
+        return False
+
+    def resume_continued(self) -> bool:
+        """Reactivate the paths of the innermost loop that left its body by ``continue``.
+
+        Returns:
+            bool: Whether any path is active, so the loop goes on.
+        """
+        return True
+
+    def resume_broken(self) -> None:
+        """Reactivate, after the innermost loop, the paths that left it by ``break``."""
+
+    def resume_returned(self) -> list:
+        """Reactivate the paths that returned from the innermost subroutine call.
+
+        Returns:
+            list: Their returned values as ``(path, value)`` pairs.
+        """
+        return []
+
 
 class _BreakSignal(Exception):
     """Internal signal raised when a BreakStatement is encountered during branched execution."""
@@ -1338,6 +1379,25 @@ class _BreakSignal(Exception):
 
 class _ContinueSignal(Exception):
     """Internal signal raised when a ContinueStatement is encountered during branched execution."""
+
+
+class _NoActivePathsSignal(Exception):
+    """Internal signal raised when every path of a block has left it by ``break``,
+    ``continue`` or ``return``, so the rest of the block is skipped."""
+
+
+class _ControlFrame:
+    """The paths set aside by ``escape`` in a loop or a subroutine call, at the frame number
+    of the loop or subroutine body, until they are resumed."""
+
+    def __init__(self, is_loop: bool, depth: int):
+        self.is_loop = is_loop
+        self.outer_depth = depth
+        self.body_depth = depth
+        self.broken: list[int] = []
+        self.continued: list[int] = []
+        self.returned: list[int] = []
+        self.returned_values: list = []
 
 
 class _ReturnSignal(Exception):
@@ -1372,6 +1432,65 @@ class ProgramContext(AbstractProgramContext):
         self._shots: int = 0
         self._batch_size: int = 1
         self._pending_mcm_targets: list[_PendingMeasurement] = []
+        self._control_frames: list[_ControlFrame] = []
+
+    @contextmanager
+    def control_frame(self, is_loop: bool):
+        frame = _ControlFrame(is_loop, self._depth())
+        self._control_frames.append(frame)
+        try:
+            yield frame
+        finally:
+            self._control_frames.remove(frame)
+
+    def _depth(self) -> int:
+        """The frame number of the active paths, which all are at the same point."""
+        return self._paths[self._active_path_indices[0]].frame_number
+
+    def start_iteration(self) -> None:
+        self._control_frames[-1].body_depth = self._depth()
+
+    def escape(self, signal: Exception) -> bool:
+        if not self._is_branched:
+            return False
+        is_loop = not isinstance(signal, _ReturnSignal)
+        frame = next(
+            (f for f in reversed(self._control_frames) if f.is_loop == is_loop or not f.is_loop),
+            None,
+        )
+        if frame is None or frame.is_loop != is_loop:
+            return False
+        for path_idx in self._active_path_indices:
+            self._paths[path_idx].exit_frame(frame.body_depth)
+        if isinstance(signal, _BreakSignal):
+            frame.broken += self._active_path_indices
+        elif isinstance(signal, _ContinueSignal):
+            frame.continued += self._active_path_indices
+        else:
+            frame.returned += self._active_path_indices
+            frame.returned_values += signal.values
+        self._active_path_indices = []
+        return True
+
+    def resume_continued(self) -> bool:
+        frame = self._control_frames[-1]
+        self._active_path_indices = self._active_path_indices + frame.continued
+        frame.continued = []
+        return bool(self._active_path_indices)
+
+    def resume_broken(self) -> None:
+        frame = self._control_frames[-1]
+        for path_idx in frame.broken:
+            self._paths[path_idx].exit_frame(frame.outer_depth)
+        self._active_path_indices = self._active_path_indices + frame.broken
+        frame.broken = []
+
+    def resume_returned(self) -> list:
+        frame = self._control_frames[-1]
+        self._active_path_indices = self._active_path_indices + frame.returned
+        values = frame.returned_values
+        frame.returned, frame.returned_values = [], []
+        return values
 
     def push_scope(self) -> None:
         super().push_scope()
@@ -2104,6 +2223,12 @@ class ProgramContext(AbstractProgramContext):
         # to this for-loop and cleaned up on exit.
         self._active_path_indices = saved_active
         self._enter_frame_for_active_paths()
+        with self.control_frame(is_loop=True) as frame:
+            yield from self._iterate_for_range(per_path_values, loop_var, loop_type, frame)
+
+    def _iterate_for_range(self, per_path_values, loop_var, loop_type, frame):
+        """The iterations of ``evaluate_for_range`` after the loop frame is entered."""
+        saved_active = list(self._active_path_indices)
 
         looping_paths = list(saved_active)
         broken_paths = []
@@ -2154,8 +2279,11 @@ class ProgramContext(AbstractProgramContext):
                 return
 
             # The body may have further narrowed the active set (e.g., via
-            # inner branching); continue iterating only with surviving paths.
-            looping_paths = list(self._active_path_indices)
+            # inner branching); continue iterating only with surviving paths
+            # and those that left the body by `continue`.
+            looping_paths = self._active_path_indices + frame.continued
+            broken_paths += frame.broken
+            frame.continued, frame.broken = [], []
             step += 1
 
         # All paths have completed the loop. Restore them and exit the frame.
@@ -2182,10 +2310,13 @@ class ProgramContext(AbstractProgramContext):
         """
         self._apply_pending_mcm_targets()
 
-        saved_active = list(self._active_path_indices)
         self._enter_frame_for_active_paths()
+        with self.control_frame(is_loop=True) as frame:
+            yield from self._iterate_while(condition, frame)
 
-        continue_paths = list(saved_active)
+    def _iterate_while(self, condition, frame):
+        """The iterations of ``evaluate_while_condition`` after the loop frame is entered."""
+        continue_paths = list(self._active_path_indices)
         exited_paths = []
 
         while True:
@@ -2209,7 +2340,9 @@ class ProgramContext(AbstractProgramContext):
                 self._exit_frame_for_active_paths()
                 return
 
-            continue_paths = list(self._active_path_indices)
+            continue_paths = self._active_path_indices + frame.continued
+            exited_paths += frame.broken
+            frame.continued, frame.broken = [], []
 
         self._active_path_indices = continue_paths + exited_paths
         self._exit_frame_for_active_paths()

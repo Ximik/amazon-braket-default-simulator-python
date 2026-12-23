@@ -3174,18 +3174,25 @@ class TestUnifiedMCMEdgeCases:
         assert 0.4 < counter["00"] / 1000 < 0.6
 
     @pytest.mark.parametrize(
-        "body",
+        "body, expected",
         [
-            "if (m == 1) { return m; }",
-            "for int i in [0:m] { return m; }",
-            "while (m == 1) { return m; }",
+            ("if (m == 1) { return m; }", {"1 10", "0 01"}),
+            # [0:m] has an element for m = 0 too.
+            ("for int i in [0:m] { return m; }", {"1 10", "0 00"}),
+            ("while (m == 1) { return m; }", {"1 10", "0 01"}),
+            ("if (m == 1) { return m; } else { return 1; }", {"1 10", "1 00"}),
+            ("for int i in [0:2] { if (i == m) { return m; } x b; }", {"1 11", "0 00"}),
+            ("while (true) { if (m == 1) { return m; } break; }", {"1 10", "0 01"}),
         ],
     )
-    def test_return_in_mcm_dependent_control_flow(self, simulator, body):
+    def test_return_in_mcm_dependent_control_flow(self, simulator, body, expected):
+        """A return in control flow that depends on a measurement leaves the subroutine on the
+        paths that take it; the others go on."""
         qasm = f"""
         OPENQASM 3.0;
         qubit[2] q;
         output bit r;
+        output bit[2] c;
         def f(qubit a, qubit b) -> bit {{
             bit m;
             m = measure a;
@@ -3195,9 +3202,51 @@ class TestUnifiedMCMEdgeCases:
         }}
         h q[0];
         r = f(q[0], q[1]);
+        c = measure q;
         """
-        with pytest.raises(NotImplementedError, match="'return' inside control flow"):
-            simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {f"{o['r']} {''.join(map(str, o['c']))}" for o in result.outputs} == expected
+
+    @pytest.mark.parametrize(
+        "loop, expected",
+        [
+            ("for int i in [0:3] { if (m) break; n += 1; }", {"0 4", "1 0"}),
+            ("for int i in [0:3] { if (m == 1 && i == 1) continue; n += 1; }", {"0 4", "1 3"}),
+            (
+                "for int i in [0:3] { if (m) { if (i == 1) break; } else continue; n += 1; }",
+                {"0 0", "1 1"},
+            ),
+            ("while (n < 4) { n += 1; if (m) break; }", {"0 4", "1 1"}),
+            (
+                "while (k < 2 + int(m)) { k += 1; if (k == 2 && m == 1) continue; n += k; }",
+                {"0 3", "1 4"},
+            ),
+            ("for int i in [0:1 + int(m)] { if (i == m) break; n += 1; }", {"0 0", "1 1"}),
+            (
+                "for int i in [0:1] { for int j in [0:2] { if (m == 1 && j == 1) break; n += 1; } }",
+                {"0 6", "1 2"},
+            ),
+            ("for int i in [0:1] { if (m) continue; break; } n += 1;", {"0 1", "1 1"}),
+        ],
+    )
+    def test_break_and_continue_in_mcm_dependent_control_flow(self, simulator, loop, expected):
+        """A break or continue in control flow that depends on a measurement leaves the loop or
+        its body on the paths that take it; the others go on."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit q;
+        output bit m;
+        output int n;
+        int k = 0;
+        n = 0;
+        h q;
+        m = measure q;
+        {loop}
+        n += 10;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert sum(1 for _ in result.outputs) == 100
+        assert {f"{o['m']} {o['n'] - 10}" for o in result.outputs} == expected
 
     def test_continue_in_loop_after_mcm(self, simulator):
         """Continue statement in loop after MCM."""
