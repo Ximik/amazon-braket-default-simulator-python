@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
-from copy import copy
+from copy import copy, deepcopy
 from dataclasses import fields
 from functools import singledispatchmethod
 from typing import TYPE_CHECKING, Any
@@ -1497,11 +1497,13 @@ class ProgramContext(AbstractProgramContext):
         # Symbol table is shared across paths (type info only)
         self.symbol_table.add_symbol(name, symbol_type, const)
         self.variable_table.add_variable(name, None)
-        # Store value per-path as a FramedVariable
+        # Store value per-path as a FramedVariable. Each path gets its own copy, since a
+        # register value is updated in place.
         for path_idx in self._active_path_indices:
             path = self._paths[path_idx]
             path.set_variable(
-                name, FramedVariable(name, symbol_type, value, const, path.frame_number)
+                name,
+                FramedVariable(name, symbol_type, deepcopy(value), const, path.frame_number),
             )
 
     def update_value(self, variable: Identifier | IndexedIdentifier, value: Any) -> None:
