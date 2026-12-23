@@ -3804,6 +3804,28 @@ class TestUnifiedMCMClassicalVariables:
         with pytest.raises(NotImplementedError, match="selects different qubits"):
             simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
 
+    @pytest.mark.parametrize(
+        "condition",
+        ['r == "0101"', "sizeof(arr) + int(r) == 9", "(sizeof(arr) + int(r[0:2])) % 4 == 1"],
+    )
+    def test_condition_needing_full_evaluation_is_evaluated_per_path(self, simulator, condition):
+        """A condition with a bit string or sizeof, after a measurement, is evaluated on each
+        path, not once for all of them."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit q;
+        array[int, 4] arr = {{1, 2, 3, 4}};
+        output bit[4] r;
+        output int a;
+        r = "0100";
+        a = 0;
+        h q;
+        r[0] = measure q;
+        if ({condition}) {{ a = 1; }}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {(o["a"], o["r"][0]) for o in result.outputs} == {(0, 0), (1, 1)}
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """

@@ -1029,8 +1029,9 @@ class Interpreter:
         ):
             condition = node.condition
             if self._condition_needs_visit(condition):
+                # Evaluated on each path: the condition depends on a measurement.
                 try:
-                    condition = self.visit(condition)
+                    condition = self._expression_result(self._expression_values(condition))
                 except NameError:
                     raise TypeError("Branching condition not supported.")
             escapes = self._escapes
