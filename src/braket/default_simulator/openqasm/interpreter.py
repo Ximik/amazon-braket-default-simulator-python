@@ -118,6 +118,7 @@ from .parser.openqasm_ast import (
     SymbolLiteral,
     UintType,
     UnaryExpression,
+    UnaryOperator,
     WhileLoop,
 )
 from .parser.openqasm_parser import parse
@@ -1403,6 +1404,10 @@ class Interpreter:
                 return self._expression_result(self._expression_values(expression))
             return self.visit(expression)
         if isinstance(expression, BinaryExpression):
+            if expression.op in (BinaryOperator["&&"], BinaryOperator["||"]) and (
+                self._has_function_call(expression.rhs)
+            ):
+                return self._prepare_short_circuit(expression)
             expression.lhs, expression.rhs = self._prepare_values([expression.lhs, expression.rhs])
             return expression
         if isinstance(expression, RangeDefinition):
@@ -1424,6 +1429,30 @@ class Interpreter:
             elif isinstance(value, list):
                 setattr(expression, field.name, [self._prepare_expression(item) for item in value])
         return expression
+
+    def _prepare_short_circuit(self, expression: BinaryExpression) -> Identifier:
+        """Evaluate ``a && b`` or ``a || b`` into a temporary, evaluating ``b`` only on the paths
+        where ``a`` does not decide the result."""
+        lhs = self._prepare_expression(expression.lhs)
+        values = [
+            (path, cast_to(BooleanLiteral, value)) for path, value in self._expression_values(lhs)
+        ]
+        name = f"@call_result_{self._next_expression_temporary}"
+        self._next_expression_temporary += 1
+        self._expression_temporaries.append(name)
+        self.context.declare_temporary(name, values[0][1])
+        self._set_temporary_values(name, values)
+        result = Identifier(name)
+        undecided = (
+            result
+            if expression.op == BinaryOperator["&&"]
+            else UnaryExpression(UnaryOperator["!"], result)
+        )
+        assignment = ClassicalAssignment(
+            result, getattr(AssignmentOperator, "="), Cast(BoolType(), expression.rhs)
+        )
+        self.visit(BranchingStatement(undecided, [assignment], []))
+        return result
 
     @staticmethod
     def _has_function_call(expression):
