@@ -221,10 +221,22 @@ def _wraps_as_angle(lhs: LiteralType, rhs: LiteralType, op: BinaryOperator) -> b
     return False
 
 
+_COMPARISONS = {getattr(BinaryOperator, op) for op in ("<", ">", "<=", ">=", "==", "!=")}
+
+
+def _as_angle(value: LiteralType) -> LiteralType:
+    """A number compared with an angle, taken as an angle modulo 2π."""
+    if isinstance(value, (AngleLiteral, BooleanLiteral)):
+        return value
+    return AngleLiteral(sympy.sympify(value.value) % (2 * sympy.pi))
+
+
 def evaluate_binary_expression(
     lhs: LiteralType, rhs: LiteralType, op: BinaryOperator
 ) -> LiteralType:
     """Evaluate a binary expression between two literals"""
+    if op in _COMPARISONS and isinstance(lhs, AngleLiteral) != isinstance(rhs, AngleLiteral):
+        lhs, rhs = _as_angle(lhs), _as_angle(rhs)
     if _wraps_as_angle(lhs, rhs, op):
         result = evaluate_binary_expression(
             *(SymbolLiteral(x.value) if isinstance(x, AngleLiteral) else x for x in (lhs, rhs)), op

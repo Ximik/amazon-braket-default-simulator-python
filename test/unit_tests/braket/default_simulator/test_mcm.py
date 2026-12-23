@@ -3943,6 +3943,23 @@ class TestUnifiedMCMClassicalVariables:
         assert result.outputs[0]["k"] == 7
         assert math.isclose(result.outputs[0]["f"], 10.5 - 2 * math.pi)
 
+    def test_angle_compared_with_a_number_after_branching(self, simulator):
+        """After a mid-circuit measurement, a number compared with an angle is taken modulo 2π."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit q;
+        output int k;
+        x q;
+        bit m = measure q;
+        angle t = angle(0.4 * float(int(m)));
+        k = 0;
+        if (t < -pi / 6) k += 1;
+        if (t > -0.5) k += 2;
+        if (-1.0 < t) k += 4;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        assert result.outputs[0]["k"] == 1
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """

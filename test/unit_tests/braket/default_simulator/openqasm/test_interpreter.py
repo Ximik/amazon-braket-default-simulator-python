@@ -296,6 +296,30 @@ def test_angle_arithmetic_wraps():
     assert context.get_value("e") == AngleLiteral(sympy.pi)
 
 
+def test_angle_compared_with_a_number():
+    """A number compared with an angle is taken as an angle, modulo 2π: `-π / 6` is `11π / 6`."""
+    qasm = """
+    angle a = π / 7;
+    bool less_than_negative = a < -π / 6;
+    bool greater_than_negative = a > -0.5;
+    bool equal_to_multiple = a == 15 * π / 7;
+    bool negative_less = -π / 6 < a;
+    bool not_equal = a != π / 7 + 2 * π;
+    bool less_than_small = a < 0.5;
+    """
+    context = Interpreter().run(qasm)
+
+    for name, value in [
+        ("less_than_negative", True),
+        ("greater_than_negative", False),
+        ("equal_to_multiple", True),
+        ("negative_less", False),
+        ("not_equal", False),
+        ("less_than_small", True),
+    ]:
+        assert context.get_value(name) == BooleanLiteral(value), name
+
+
 def test_int_to_bit_cast():
     qasm = """
     int[4] v = 5;
