@@ -1199,15 +1199,21 @@ def test_gphase():
     assert np.allclose(simulation.state_vector, [-1 / np.sqrt(2), 0, 0, 1 / np.sqrt(2)])
 
 
-def test_no_neg_ctrl_phase():
+def test_neg_ctrl_phase():
     qasm = """
-    gate bad_phase a {
-        negctrl @ gphase(π/2);
+    qubit[2] q;
+    gate neg_phase(t) a {
+        negctrl @ gphase(t) a;
     }
+    h q[0];
+    negctrl @ gphase(π/2) q[0];
+    h q[1];
+    neg_phase(π) q[1];
     """
-    no_negctrl = "negctrl modifier undefined for gphase operation"
-    with pytest.raises(ValueError, match=no_negctrl):
-        Interpreter().run(qasm)
+    circuit = Interpreter().build_circuit(qasm)
+    simulation = StateVectorSimulation(2, 1, 1)
+    simulation.evolve(circuit.instructions)
+    assert np.allclose(simulation.state_vector, [-0.5j, 0.5j, -0.5, 0.5])
 
 
 def test_if():
