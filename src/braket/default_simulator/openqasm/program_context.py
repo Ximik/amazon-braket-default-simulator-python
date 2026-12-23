@@ -57,6 +57,7 @@ from ._helpers.arrays import (
 from ._helpers.casting import (
     LiteralType,
     cast_to,
+    convert_string_to_bool_array,
     get_identifier_name,
     is_none_like,
 )
@@ -72,6 +73,7 @@ from .parser.openqasm_ast import (
     ArrayType,
     BinaryExpression,
     BinaryOperator,
+    BitstringLiteral,
     BitType,
     BooleanLiteral,
     BoolType,
@@ -2070,6 +2072,8 @@ class ProgramContext(AbstractProgramContext):
                 | SymbolLiteral()
             ):
                 return expression
+            case BitstringLiteral():
+                return convert_string_to_bool_array(expression)
             case Identifier():
                 return self.get_value_by_identifier(expression)
             case BinaryExpression(lhs=lhs, rhs=rhs, op=op):

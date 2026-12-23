@@ -3718,6 +3718,22 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
         assert result.outputs[0] == {"a": 4, "c": 3, "e": True, "n": -2, "u": 4}
 
+    def test_bit_string_literal_in_condition_after_branching(self, simulator):
+        """A bit string literal in a condition evaluated per path, as in a while loop."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit[2] q;
+        bit[4] r = "0100";
+        output int n;
+        x q[0];
+        r[0] = measure q[0];
+        int v = 0;
+        while (v < 5 && (r == ("1010" >> 1) || bool(r & "0001"))) { v += 1; r[0] = measure q[1]; }
+        n = v;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert {o["n"] for o in result.outputs} == {1}
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """
