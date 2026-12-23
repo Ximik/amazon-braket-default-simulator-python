@@ -183,6 +183,7 @@ class Interpreter:
         self._output_names: set[str] = set()
         self._expression_temporaries: list[str] = []
         self._next_expression_temporary = 0
+        self._next_loop_index = 0
         # The number of times paths have been set aside by break, continue or return.
         self._escapes = 0
 
@@ -1023,10 +1024,30 @@ class Interpreter:
 
     @visit.register
     def _(self, node: ForInLoop) -> None:
+        node = self._loop_over_indices(node)
         with self._expression_scope():
             node = copy(node)
             node.set_declaration = self._prepare_expression(node.set_declaration)
             self._visit_for_loop(node)
+
+    def _loop_over_indices(self, node: ForInLoop) -> ForInLoop:
+        """Turn a loop over an array into a loop over its indices whose body first reads the
+        element, so that each iteration sees the changes the earlier ones made to the array."""
+        array = node.set_declaration
+        if not isinstance(array, Identifier) or not isinstance(
+            self.context.get_type(array.name), ArrayType
+        ):
+            return node
+        length = self.context.get_type(array.name).dimensions[0].value
+        index = Identifier(f"@loop_index_{self._next_loop_index}")
+        self._next_loop_index += 1
+        element = ClassicalDeclaration(node.type, node.identifier, IndexExpression(array, [index]))
+        return ForInLoop(
+            IntType(None),
+            index,
+            RangeDefinition(IntegerLiteral(0), IntegerLiteral(length - 1), None),
+            [element, *node.block],
+        )
 
     def _visit_for_loop(self, node: ForInLoop) -> None:
         self._uses_advanced_language_features = True

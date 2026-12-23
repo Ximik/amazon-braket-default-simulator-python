@@ -3451,6 +3451,37 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({"0": 10})
 
+    def test_readonly_array_parameter(self, simulator):
+        """An array parameter may be readonly or mutable; a mutable one is changed in place."""
+        qasm = """
+        OPENQASM 3.0;
+        def bump(mutable array[int[8], 2] xs) { xs[1] += 5; }
+        def total(readonly array[int[8], 2] xs) -> int { return xs[0] + xs[1]; }
+        output int s;
+        array[int[8], 2] a = {1, 2};
+        bump(a);
+        s = total(a);
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        assert result.outputs[0]["s"] == 8
+
+    def test_loop_over_changing_array(self, simulator):
+        """A loop over an array reads each element when it reaches it, so it sees the changes
+        that earlier iterations made, also when they depend on a measurement."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit q;
+        output bit m;
+        output int acc;
+        h q;
+        m = measure q;
+        array[int[8], 3] a = {1, 2, 3};
+        acc = 0;
+        for int[8] v in a { acc = acc * 10 + v; a[2] = 7 + int(m); }
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {(o["m"], o["acc"]) for o in result.outputs} == {(0, 127), (1, 128)}
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """
