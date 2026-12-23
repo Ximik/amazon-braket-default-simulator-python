@@ -3482,6 +3482,88 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {(o["m"], o["acc"]) for o in result.outputs} == {(0, 127), (1, 128)}
 
+    @pytest.mark.parametrize(
+        "statements, expected",
+        [
+            # The bounds of a range run in the order they are written: start, step, end.
+            (
+                "for int i in [push(log, 1) - 1:push(log, 2) - 1:push(log, 3)] { }",
+                [3, 1, 2, 3],
+            ),
+            # `x op= e` reads x before e runs, so the change e makes to x is overwritten.
+            ("log[0] = 1; log[0] += push(log, 5);", [6, 0, 5, 0]),
+            ("log[1] = 4; log[1] *= push(log, 3);", [1, 12, 0, 0]),
+        ],
+    )
+    def test_evaluation_order(self, simulator, statements, expected):
+        """Calls run left to right, each part of a statement before the parts after it."""
+        qasm = f"""
+        OPENQASM 3.0;
+        def push(mutable array[int[8], 4] log, int v) -> int {{
+            log[0] += 1;
+            log[log[0]] = v;
+            return v;
+        }}
+        output array[int[8], 4] log;
+        for int i in [0:3] {{ log[i] = 0; }}
+        {statements}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        assert result.outputs[0]["log"] == expected
+
+    def test_measurement_into_computed_index(self, simulator):
+        """A measurement may target an element whose index calls a subroutine or depends on an
+        earlier measurement."""
+        qasm = """
+        OPENQASM 3.0;
+        def two() -> int { return 2; }
+        qubit[2] q;
+        qubit p;
+        output bit m;
+        output bit[4] b;
+        b = "0000";
+        h p;
+        m = measure p;
+        x q;
+        b[two() + 1] = measure q[0];
+        b[int(m)] = measure q[1];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {(o["m"], "".join(map(str, o["b"]))) for o in result.outputs} == {
+            (0, "1001"),
+            (1, "0101"),
+        }
+
+    @pytest.mark.parametrize(
+        "condition",
+        [
+            "-7 / 2 == -3",
+            "7 / -2 == -3",
+            "-7 % 3 == -1",
+            "7 % -3 == 1",
+            "n / 2 == -3 && n % 2 == -1",
+            "k == -2 && j == -1",
+        ],
+    )
+    def test_integer_division(self, simulator, condition):
+        """Integer division rounds towards zero and the remainder takes the sign of the
+        dividend, as in C99, for constants and run-time values alike."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit q;
+        output bool r;
+        x q;
+        bit m = measure q;
+        int n = -8 + int(m);
+        int k = n;
+        k /= 3;
+        int j = n;
+        j %= 3;
+        r = {condition};
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert {o["r"] for o in result.outputs} == {True}
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """

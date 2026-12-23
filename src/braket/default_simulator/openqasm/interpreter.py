@@ -838,6 +838,12 @@ class Interpreter:
 
     @visit.register
     def _(self, node: QuantumMeasurementStatement) -> None:
+        if isinstance(node.target, IndexedIdentifier) and (
+            self._has_function_call(node.target.indices)
+            or self.context.is_mcm_dependent(node.target.indices)
+        ):
+            self._measure_into_indexed_target(node)
+            return
         qubits = self.visit(node.measure)
         targets = []
         if node.target and isinstance(node.target, IndexedIdentifier):
@@ -870,6 +876,20 @@ class Interpreter:
         else:
             self.context.add_measure(qubits, targets)
 
+    def _measure_into_indexed_target(self, node: QuantumMeasurementStatement) -> None:
+        """Run ``x[i] = measure q;`` as ``bit r = measure q; x[i] = r;``, r fresh, for an index
+        that calls a subroutine or depends on a measurement, after evaluating the index, which
+        is written first."""
+        with self._expression_scope():
+            target = self._prepare_reference(node.target, later=[node.measure])
+            size = len(self.context.get_qubits(self._resolve_qubits(node.measure.qubit)))
+            name = Identifier(f"@measure_result_{self._next_expression_temporary}")
+            self._next_expression_temporary += 1
+            bit_type = BitType(IntegerLiteral(size) if size > 1 else None)
+            self.visit(ClassicalDeclaration(bit_type, name, node.measure))
+            assignment = ClassicalAssignment(target, getattr(AssignmentOperator, "="), name)
+            self._assign_classical(assignment)
+
     def _resolve_measurement_index(self, name: str, index: Expression) -> int | SymbolLiteral:
         """Resolve an index into the measurement destination ``name`` with the context.
 
@@ -894,7 +914,14 @@ class Interpreter:
         with self._expression_scope():
             node = copy(node)
             node.lvalue = self._prepare_reference(node.lvalue, later=[node.rvalue])
-            node.rvalue = self._prepare_expression(node.rvalue)
+            if node.op != getattr(AssignmentOperator, "=") and self._has_function_call(node.rvalue):
+                # `x op= e` is `x = x op e`, which reads x before e runs.
+                current, rvalue = self._prepare_values([deepcopy(node.lvalue), node.rvalue])
+                operator = get_operator_of_assignment_operator(node.op)
+                node.rvalue = BinaryExpression(operator, current, rvalue)
+                node.op = getattr(AssignmentOperator, "=")
+            else:
+                node.rvalue = self._prepare_expression(node.rvalue)
             self._assign_classical(node)
 
     @staticmethod
@@ -1445,8 +1472,9 @@ class Interpreter:
             expression.lhs, expression.rhs = self._prepare_values([expression.lhs, expression.rhs])
             return expression
         if isinstance(expression, RangeDefinition):
-            expression.start, expression.end, expression.step = self._prepare_values(
-                [expression.start, expression.end, expression.step]
+            # The bounds run in the order they are written: start, step, end.
+            expression.start, expression.step, expression.end = self._prepare_values(
+                [expression.start, expression.step, expression.end]
             )
             return expression
         if isinstance(expression, (ArrayLiteral, DiscreteSet)):

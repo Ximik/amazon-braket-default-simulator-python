@@ -28,14 +28,26 @@ from ..parser.openqasm_ast import (
 from .builtins import BuiltinConstants, BuiltinFunctions
 from .casting import LiteralType, convert_bool_array_to_string
 
+
+def _divide_towards_zero(x: int, y: int) -> int:
+    """Integer division as in C99: the quotient is rounded towards zero."""
+    quotient = abs(x) // abs(y)
+    return quotient if (x < 0) == (y < 0) else -quotient
+
+
 operator_maps = {
     IntegerLiteral: {
         # returns int
         getattr(BinaryOperator, "+"): lambda x, y: IntegerLiteral(x.value + y.value),
         getattr(BinaryOperator, "-"): lambda x, y: IntegerLiteral(x.value - y.value),
         getattr(BinaryOperator, "*"): lambda x, y: IntegerLiteral(x.value * y.value),
-        getattr(BinaryOperator, "/"): lambda x, y: IntegerLiteral(x.value // y.value),
-        getattr(BinaryOperator, "%"): lambda x, y: IntegerLiteral(x.value % y.value),
+        # As C99: `/` rounds towards zero and `%` takes the sign of the dividend.
+        getattr(BinaryOperator, "/"): lambda x, y: IntegerLiteral(
+            _divide_towards_zero(x.value, y.value)
+        ),
+        getattr(BinaryOperator, "%"): lambda x, y: IntegerLiteral(
+            x.value - y.value * _divide_towards_zero(x.value, y.value)
+        ),
         getattr(BinaryOperator, "**"): lambda x, y: IntegerLiteral(x.value**y.value),
         getattr(UnaryOperator, "-"): lambda x: IntegerLiteral(-x.value),
         # returns bool
