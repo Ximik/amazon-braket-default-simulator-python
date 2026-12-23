@@ -75,6 +75,7 @@ from .parser.openqasm_ast import (
     BitType,
     BooleanLiteral,
     BoolType,
+    Cast,
     ClassicalType,
     DiscreteSet,
     Expression,
@@ -2083,6 +2084,8 @@ class ProgramContext(AbstractProgramContext):
                 )
             case UnaryExpression(expression=inner, op=op):
                 return evaluate_unary_expression(self._evaluate_expression(inner), op)
+            case Cast(type=type_, argument=argument):
+                return cast_to(type_, self._evaluate_expression(argument))
             case IndexExpression(collection=collection, index=index):
                 return get_elements(
                     self._evaluate_expression(collection),
