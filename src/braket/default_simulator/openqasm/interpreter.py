@@ -64,6 +64,7 @@ from .parser.openqasm_ast import (
     ArrayType,
     AssignmentOperator,
     BinaryExpression,
+    BinaryOperator,
     BitstringLiteral,
     BitType,
     BooleanLiteral,
@@ -103,6 +104,7 @@ from .parser.openqasm_ast import (
     QuantumGateModifier,
     QuantumMeasurement,
     QuantumMeasurementStatement,
+    QuantumNop,
     QuantumPhase,
     QuantumReset,
     QuantumStatement,
@@ -111,6 +113,7 @@ from .parser.openqasm_ast import (
     ReturnStatement,
     SizeOf,
     SubroutineDefinition,
+    SwitchStatement,
     SymbolLiteral,
     UintType,
     UnaryExpression,
@@ -397,6 +400,11 @@ class Interpreter:
         self.context.add_reset(list(self.context.get_qubits(self._resolve_qubits(node.qubits))))
 
     @visit.register
+    def _(self, node: QuantumNop) -> None:
+        for operand in node.operands:
+            self.context.get_qubits(self._resolve_qubits(operand))
+
+    @visit.register
     def _(self, node: QuantumBarrier) -> None:
         """Handle quantum barrier statements"""
         if node.qubits:
@@ -529,6 +537,8 @@ class Interpreter:
             statement = pending.pop(0)
             if isinstance(statement, ForInLoop):
                 inlined_body += self._inline_gate_for_loop(statement)
+            elif isinstance(statement, QuantumNop):
+                continue
             elif isinstance(statement, QuantumPhase):
                 statement.argument = self.visit(statement.argument)
                 statement.modifiers = self.visit(statement.modifiers)
@@ -965,6 +975,29 @@ class Interpreter:
             elif node.else_block:
                 with self.context.enter_scope():
                     self.visit(node.else_block)
+
+    @visit.register
+    def _(self, node: SwitchStatement) -> None:
+        """Visit the first case with a value equal to the target, else the default case, as a
+        chain of if statements over the target evaluated once."""
+        self._uses_advanced_language_features = True
+        with self._expression_scope():
+            target = self._prepare_expression(node.target)
+            chain = node.default or []
+            for values, body in reversed(node.cases):
+                condition = BinaryExpression(BinaryOperator["=="], target, values[0])
+                for value in values[1:]:
+                    condition = BinaryExpression(
+                        BinaryOperator["||"],
+                        condition,
+                        BinaryExpression(BinaryOperator["=="], target, value),
+                    )
+                chain = [BranchingStatement(condition, body, chain)]
+            if node.cases:
+                self.visit(chain[0])
+            elif node.default:
+                with self.context.enter_scope():
+                    self.visit(node.default)
 
     @visit.register
     def _(self, node: ForInLoop) -> None:

@@ -524,6 +524,13 @@ class QASMNodeVisitor(qasm3ParserVisitor):
         return ast.QuantumReset(qubits=self.visit(ctx.gateOperand()))
 
     @span
+    def visitNopStatement(self, ctx: qasm3Parser.NopStatementContext):
+        operands = ctx.gateOperandList()
+        return ast.QuantumNop(
+            operands=[self.visit(operand) for operand in operands.gateOperand()] if operands else []
+        )
+
+    @span
     def visitReturnStatement(self, ctx: qasm3Parser.ReturnStatementContext):
         if not self._in_subroutine():
             _raise_from_context(ctx, "'return' statement outside subroutine")
@@ -534,6 +541,23 @@ class QASMNodeVisitor(qasm3ParserVisitor):
         else:
             expression = None
         return ast.ReturnStatement(expression=expression)
+
+    @span
+    def visitSwitchStatement(self, ctx: qasm3Parser.SwitchStatementContext):
+        target = self.visit(ctx.expression())
+        cases = []
+        default = None
+        for case in ctx.switchCaseItem():
+            if default is not None:
+                _raise_from_context(case, "a case after 'default'")
+            with self._push_scope(case):
+                body = self.visit(case.scope())
+            if case.CASE():
+                values = [self.visit(value) for value in case.expressionList().expression()]
+                cases.append((values, body))
+            else:
+                default = body
+        return ast.SwitchStatement(target=target, cases=cases, default=default)
 
     @span
     def visitWhileStatement(self, ctx: qasm3Parser.WhileStatementContext):
