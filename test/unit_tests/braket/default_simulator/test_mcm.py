@@ -3346,6 +3346,30 @@ class TestUnifiedMCMClassicalVariables:
             ("[1, 2, 3, 4]", "[9, 6, 7, 8]")
         }
 
+    @pytest.mark.parametrize(
+        "statements, expected",
+        [
+            ("r = coin(q[0]) == 1;", {"0 00", "1 10"}),
+            ("x q[1]; r = true && bool(coin(q[0]));", {"0 01", "1 11"}),
+            ('r = both(q) == "01";', {"1 01"}),
+        ],
+    )
+    def test_return_measurement(self, simulator, statements, expected):
+        """A subroutine returns the result of a measurement."""
+        qasm = f"""
+        OPENQASM 3.0;
+        def coin(qubit c) -> bit {{ h c; return measure c; }}
+        def both(qubit[2] c) -> bit[2] {{ x c[1]; return measure c; }}
+        qubit[2] q;
+        output bool r;
+        output bit[2] c;
+        {statements}
+        c = measure q;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        outcomes = {f"{int(o['r'])} {''.join(map(str, o['c']))}" for o in result.outputs}
+        assert outcomes == expected
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """
