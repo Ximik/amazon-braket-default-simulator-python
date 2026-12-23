@@ -411,6 +411,11 @@ class Interpreter:
     @visit.register
     def _(self, node: QuantumReset) -> None:
         qubits = node.qubits
+        if self._has_function_call(qubits):
+            # A call in the index runs once; its result may differ between paths.
+            with self._expression_scope():
+                self.visit(QuantumReset(self._prepare_reference(qubits)))
+            return
         if (
             self.context.supports_midcircuit_measurement
             and isinstance(qubits, IndexedIdentifier)

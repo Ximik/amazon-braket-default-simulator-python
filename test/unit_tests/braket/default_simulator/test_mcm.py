@@ -3882,6 +3882,23 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {(o["b"], o["c"]) for o in result.outputs} == {(0, 1), (1, 0)}
 
+    @pytest.mark.parametrize("target", ["q[f(t)]", "q[{f(t), 0}]", "q[{0, f(t) - 3}]"])
+    def test_reset_qubit_chosen_by_call(self, simulator, target):
+        """A call in the index of a reset qubit runs once, and each path resets the qubit its
+        result selects: q[2] after f(t) = 2, q[1] after f(t) = 1."""
+        qasm = f"""
+        OPENQASM 3.0;
+        def f(qubit t) -> int {{ h t; bit b = measure t; return int(b) + 1; }}
+        qubit t;
+        qubit[3] q;
+        output bit c;
+        x q[2];
+        reset {target};
+        c = measure q[2];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {o["c"] for o in result.outputs} == {0, 1}
+
     def test_index_sets_of_variables_in_measure_and_reset(self, simulator):
         """Index sets whose elements are variables select qubits to measure and reset, also
         when the variables depend on a measurement."""
