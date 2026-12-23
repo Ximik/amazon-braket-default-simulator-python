@@ -17,7 +17,10 @@ from enum import Enum
 import numpy as np
 import sympy
 
-from braket.default_simulator.openqasm._helpers.casting import cast_to
+from braket.default_simulator.openqasm._helpers.casting import (
+    cast_to,
+    convert_string_to_bool_array,
+)
 from braket.default_simulator.openqasm.parser.openqasm_ast import (
     ArrayLiteral,
     BitstringLiteral,
@@ -144,12 +147,21 @@ class BuiltinFunctions:
         )
 
     @staticmethod
-    def rotl(x, y):
-        raise NotImplementedError
+    def rotl(x: ArrayLiteral | BitstringLiteral, y: IntegerLiteral) -> ArrayLiteral:
+        # Element 0 is the most significant bit: rotating left moves element i to i - y, and the
+        # elements shifted off the front fill the back.
+        if isinstance(x, BitstringLiteral):
+            x = convert_string_to_bool_array(x)
+        if not isinstance(x, ArrayLiteral):
+            # The width of an integer is not known here.
+            raise NotImplementedError("rotl and rotr are supported on bit registers only")
+        n = len(x.values)
+        k = y.value % n
+        return ArrayLiteral(x.values[k:] + x.values[:k])
 
     @staticmethod
-    def rotr(x, y):
-        raise NotImplementedError
+    def rotr(x: ArrayLiteral | BitstringLiteral, y: IntegerLiteral) -> ArrayLiteral:
+        return BuiltinFunctions.rotl(x, IntegerLiteral(-y.value))
 
     @staticmethod
     def sin(x: FloatLiteral | SymbolLiteral) -> FloatLiteral | SymbolLiteral:
