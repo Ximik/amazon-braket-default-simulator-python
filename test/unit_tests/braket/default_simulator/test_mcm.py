@@ -3841,6 +3841,25 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
         assert result.outputs[0] == {"gt": False, "eq": True, "le": True}
 
+    @pytest.mark.parametrize("index", ["1 + int(b)", "-2 + int(b)"])
+    def test_measured_qubit_chosen_by_measurement(self, simulator, index):
+        """A measured qubit whose index depends on a measurement is chosen on each path: q[1]
+        (0) after b = 0, q[2] (1) after b = 1."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[3] q;
+        output bit b;
+        output bit c;
+        x q[2];
+        h q[0];
+        b = measure q[0];
+        int j = {index};
+        c = measure q[j];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert all(o["b"] == o["c"] for o in result.outputs)
+        assert {o["b"] for o in result.outputs} == {0, 1}
+
     def test_angle_arithmetic_wraps_after_branching(self, simulator):
         """After a mid-circuit measurement, angle arithmetic still wraps modulo 2π, and `pi`
         in a condition is the built-in constant."""

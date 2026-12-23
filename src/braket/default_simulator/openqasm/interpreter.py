@@ -866,6 +866,19 @@ class Interpreter:
         ):
             self._measure_into_indexed_target(node)
             return
+        qubit = node.measure.qubit
+        if (
+            self.context.supports_midcircuit_measurement
+            and isinstance(qubit, IndexedIdentifier)
+            and self.context.is_mcm_dependent(qubit.indices)
+        ):
+            # The measured qubit depends on a measurement: each path measures its own qubit.
+            for _ in self.context.iter_classical_scopes(qubit.indices):
+                self._visit_measurement(deepcopy(node))
+            return
+        self._visit_measurement(node)
+
+    def _visit_measurement(self, node: QuantumMeasurementStatement) -> None:
         qubits = self.visit(node.measure)
         targets = []
         if node.target and isinstance(node.target, IndexedIdentifier):
