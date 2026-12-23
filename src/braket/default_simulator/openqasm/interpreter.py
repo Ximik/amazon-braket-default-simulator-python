@@ -123,6 +123,7 @@ from .program_context import (
     QubitTable,
     _BreakSignal,
     _ContinueSignal,
+    _NoActivePathsSignal,
     _ReturnSignal,
 )
 
@@ -142,10 +143,6 @@ _EVALUABLE = (
 
 
 _MAX_LOOP_ITERATIONS = 1_000
-
-_MCM_RETURN_UNSUPPORTED = (
-    "'return' inside control flow that depends on a mid-circuit measurement is not supported"
-)
 
 
 class Interpreter:
@@ -175,6 +172,8 @@ class Interpreter:
         self._output_names: set[str] = set()
         self._expression_temporaries: list[str] = []
         self._next_expression_temporary = 0
+        # The number of times paths have been set aside by break, continue or return.
+        self._escapes = 0
 
     def build_circuit(
         self, source: str, inputs: dict[str, io_type] | None = None, is_file: bool = False
@@ -946,14 +945,18 @@ class Interpreter:
                     condition = self.visit(condition)
                 except NameError:
                     raise TypeError("Branching condition not supported.")
+            escapes = self._escapes
             for branch in self.context.evaluate_condition(condition):
                 try:
                     if branch:
                         self.visit(node.if_block)
                     elif node.else_block:
                         self.visit(node.else_block)
-                except _ReturnSignal:
-                    raise NotImplementedError(_MCM_RETURN_UNSUPPORTED) from None
+                except (_BreakSignal, _ContinueSignal, _ReturnSignal) as signal:
+                    self._escape(signal)
+                except _NoActivePathsSignal:
+                    pass
+            self._skip_if_no_active_paths(escapes)
         else:
             condition = cast_to(BooleanLiteral, self.visit(node.condition))
             if condition.value:
@@ -972,6 +975,11 @@ class Interpreter:
 
     def _visit_for_loop(self, node: ForInLoop) -> None:
         self._uses_advanced_language_features = True
+        escapes = self._escapes
+        self._visit_for_loop_iterations(node)
+        self._skip_if_no_active_paths(escapes)
+
+    def _visit_for_loop_iterations(self, node: ForInLoop) -> None:
         if self.context.supports_midcircuit_measurement and self.context.is_mcm_dependent(
             node.set_declaration
         ):
@@ -979,17 +987,7 @@ class Interpreter:
                 node.set_declaration, node.identifier.name, node.type
             )
             for _ in gen:
-                try:
-                    self.visit(deepcopy(node.block))
-                except _BreakSignal:
-                    self.context.handle_loop_break()
-                    gen.close()
-                    break
-                except _ContinueSignal:
-                    self.context.handle_loop_continue()
-                    continue
-                except _ReturnSignal:
-                    raise NotImplementedError(_MCM_RETURN_UNSUPPORTED) from None
+                self._visit_loop_body(node.block)
         else:
             index = self.visit(node.set_declaration)
             index_values = (
@@ -999,20 +997,60 @@ class Interpreter:
             )
 
             loop_var_name = node.identifier.name
-            for i in index_values:
-                with self.context.enter_scope():
-                    self.context.declare_variable(loop_var_name, node.type, i)
-                    try:
-                        self.visit(deepcopy(node.block))
-                    except _BreakSignal:
-                        self.context.handle_loop_break()
+            with self.context.control_frame(is_loop=True):
+                for i in index_values:
+                    with self.context.enter_scope():
+                        self.context.declare_variable(loop_var_name, node.type, i)
+                        going_on = self._visit_loop_body(node.block)
+                        going_on = self.context.resume_continued() and going_on
+                    if not going_on:
                         break
-                    except _ContinueSignal:
-                        self.context.handle_loop_continue()
-                        continue
+                self.context.resume_broken()
+
+    def _escape(self, signal: Exception) -> None:
+        """Set aside the active paths, which leave by break, continue or return, so that
+        execution goes on with the other paths; re-raise the signal if it leaves on every
+        path."""
+        if isinstance(signal, _BreakSignal):
+            self.context.handle_loop_break()
+        elif isinstance(signal, _ContinueSignal):
+            self.context.handle_loop_continue()
+        if not self.context.escape(signal):
+            raise signal
+        self._escapes += 1
+
+    def _skip_if_no_active_paths(self, escapes: int) -> None:
+        """Skip the rest of the block if paths have escaped since the count ``escapes`` and none
+        is left active."""
+        if self._escapes > escapes and not self.context.active_paths:
+            raise _NoActivePathsSignal()
+
+    def _visit_loop_body(self, block) -> bool:
+        """Visit one iteration of a loop body; False if a break leaves the loop on every path.
+        The caller resumes the paths that continue."""
+        self.context.start_iteration()
+        try:
+            try:
+                self.visit(deepcopy(block))
+            except (_BreakSignal, _ContinueSignal, _ReturnSignal) as signal:
+                self._escape(signal)
+            except _NoActivePathsSignal:
+                pass
+        except _BreakSignal:
+            return False
+        except _ContinueSignal:
+            pass
+        return True
 
     @visit.register
     def _(self, node: WhileLoop) -> None:
+        escapes = self._escapes
+        with self.context.control_frame(is_loop=True):
+            self._visit_while(node)
+            self.context.resume_broken()
+        self._skip_if_no_active_paths(escapes)
+
+    def _visit_while(self, node: WhileLoop) -> None:
         if not self._has_function_call(node.while_condition):
             self._visit_while_loop(node)
             return
@@ -1032,13 +1070,9 @@ class Interpreter:
                         f"While loop exceeded {_MAX_LOOP_ITERATIONS} iterations "
                         f"during static unrolling. The loop condition may never become false."
                     )
-                try:
-                    self.visit(deepcopy(node.block))
-                except _BreakSignal:
-                    self.context.handle_loop_break()
+                going_on = self._visit_loop_body(node.block)
+                if not (self.context.resume_continued() and going_on):
                     return
-                except _ContinueSignal:
-                    self.context.handle_loop_continue()
 
             def refresh_condition():
                 with self._expression_scope():
@@ -1062,32 +1096,14 @@ class Interpreter:
                     f"While loop exceeded {_MAX_LOOP_ITERATIONS} iterations "
                     f"during static unrolling. The loop condition may never become false."
                 )
-            try:
-                self.visit(deepcopy(node.block))
-            except _BreakSignal:
-                self.context.handle_loop_break()
+            going_on = self._visit_loop_body(node.block)
+            if not (self.context.resume_continued() and going_on):
                 return
-            except _ContinueSignal:
-                self.context.handle_loop_continue()
-                continue
 
-        gen = self.context.evaluate_while_condition(node.while_condition)
-        for _ in gen:
-            try:
-                self.visit(deepcopy(node.block))
-                if refresh_condition is not None:
-                    refresh_condition()
-            except _BreakSignal:
-                self.context.handle_loop_break()
-                gen.close()
-                break
-            except _ContinueSignal:
-                self.context.handle_loop_continue()
-                if refresh_condition is not None:
-                    refresh_condition()
-                continue
-            except _ReturnSignal:
-                raise NotImplementedError(_MCM_RETURN_UNSUPPORTED) from None
+        for _ in self.context.evaluate_while_condition(node.while_condition):
+            self._visit_loop_body(node.block)
+            if refresh_condition is not None and self.context.resume_continued():
+                refresh_condition()
 
     @visit.register
     def _(self, node: BreakStatement) -> None:
@@ -1199,11 +1215,15 @@ class Interpreter:
                     qubit_name = get_identifier_name(arg_defined.name)
                     self.context.declare_qubit_alias(qubit_name, arg_passed)
 
-            try:
-                for statement in deepcopy(function_def.body):
-                    self.visit(statement)
-            except _ReturnSignal as signal:
-                returned_values = signal.values
+            with self.context.control_frame(is_loop=False):
+                try:
+                    for statement in deepcopy(function_def.body):
+                        self.visit(statement)
+                except _ReturnSignal as signal:
+                    returned_values = signal.values
+                except _NoActivePathsSignal:
+                    pass
+                returned_values = self.context.resume_returned() + returned_values
 
             for arg_passed, arg_defined in zip(argument_nodes, function_def.arguments):
                 if isinstance(arg_defined, ClassicalArgument) and isinstance(
