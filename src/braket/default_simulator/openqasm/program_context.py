@@ -2233,12 +2233,26 @@ class ProgramContext(AbstractProgramContext):
         self.symbol_table.add_symbol(loop_var, loop_type, False)
         self.variable_table.add_variable(loop_var, None)
         self.mark_mcm_dependent(loop_var)
+        # Each path keeps its values in a variable of the loop's frame, so that the paths a
+        # measurement in the body branches off inherit them.
+        values_name = f"@loop_values_{id(per_path_values)}"
+        for path_idx in saved_active:
+            path = self._paths[path_idx]
+            path.set_variable(
+                values_name,
+                FramedVariable(
+                    values_name, None, per_path_values[path_idx], False, path.frame_number
+                ),
+            )
         with self.control_frame(is_loop=True) as frame:
-            yield from self._iterate_for_range(per_path_values, loop_var, loop_type, frame)
+            yield from self._iterate_for_range(values_name, loop_var, loop_type, frame)
 
-    def _iterate_for_range(self, per_path_values, loop_var, loop_type, frame):
+    def _iterate_for_range(self, values_name, loop_var, loop_type, frame):
         """The iterations of ``evaluate_for_range`` after the loop frame is entered."""
         saved_active = list(self._active_path_indices)
+
+        def values_of(path_idx):
+            return self._paths[path_idx].get_variable(values_name).value
 
         looping_paths = list(saved_active)
         broken_paths = []
@@ -2255,7 +2269,7 @@ class ProgramContext(AbstractProgramContext):
             step_paths = []
             newly_finished = []
             for idx in looping_paths:
-                if step < len(per_path_values[idx]):
+                if step < len(values_of(idx)):
                     step_paths.append(idx)
                 else:
                     newly_finished.append(idx)
@@ -2273,7 +2287,7 @@ class ProgramContext(AbstractProgramContext):
                     FramedVariable(
                         loop_var,
                         loop_type,
-                        per_path_values[path_idx][step],
+                        values_of(path_idx)[step],
                         False,
                         path.frame_number,
                     ),

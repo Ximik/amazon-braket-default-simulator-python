@@ -850,6 +850,16 @@ class Interpreter:
 
     @visit.register
     def _(self, node: QuantumMeasurementStatement) -> None:
+        if self._has_function_call(node.measure.qubit):
+            # The target, written first, is evaluated before the measured qubit's index.
+            with self._expression_scope():
+                node = copy(node)
+                if isinstance(node.target, IndexedIdentifier):
+                    node.target = self._prepare_reference(node.target, later=[node.measure])
+                qubit = self._prepare_reference(node.measure.qubit)
+                node.measure = QuantumMeasurement(qubit)
+                self.visit(node)
+            return
         if isinstance(node.target, IndexedIdentifier) and (
             self._has_function_call(node.target.indices)
             or self.context.is_mcm_dependent(node.target.indices)

@@ -3583,6 +3583,51 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert {o["r"] for o in result.outputs} == {True}
 
+    @pytest.mark.parametrize(
+        "loop, expected",
+        [
+            (
+                "for int i in {int(n), 2} { h q[1]; bit k = measure q[1]; s = s * 10 + i + int(k); }",
+                {2, 3, 12, 13, 22, 23},
+            ),
+            (
+                "for int i in [0:int(n)] { h q[1]; bit k = measure q[1]; "
+                "for int j in [0:int(k)] { s = s * 10 + j + 1; } }",
+                {1, 12, 11, 121, 112, 1212},
+            ),
+        ],
+    )
+    def test_measurement_in_loop_over_measured_set(self, simulator, loop, expected):
+        """A loop whose values depend on a measurement may measure in its body: the paths that
+        branch off keep the loop's values."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        output int s;
+        s = 0;
+        h q[0];
+        bit n = measure q[0];
+        {loop}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=400)
+        assert {o["s"] for o in result.outputs} == expected
+
+    def test_measured_qubit_index_with_call(self, simulator):
+        """The index of a measured qubit may call a subroutine; the target's index runs first."""
+        qasm = """
+        OPENQASM 3.0;
+        def one() -> int { return 1; }
+        qubit[3] q;
+        output bit c;
+        output bit[3] d;
+        x q[2];
+        c = measure q[one() + 1];
+        d = "000";
+        d[one()] = measure q[one() + 1];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        assert (result.outputs[0]["c"], result.outputs[0]["d"]) == (1, [0, 1, 0])
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """
