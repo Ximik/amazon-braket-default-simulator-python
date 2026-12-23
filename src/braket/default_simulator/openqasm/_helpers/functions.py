@@ -60,6 +60,11 @@ operator_maps = {
         ),
         getattr(BinaryOperator, "**"): lambda x, y: IntegerLiteral(x.value**y.value),
         getattr(UnaryOperator, "-"): lambda x: IntegerLiteral(-x.value),
+        # Bitwise and, or, xor do not depend on the width: the low bits of the result depend only
+        # on the low bits of the operands. `~` and shifts do, and the width is not known here.
+        getattr(BinaryOperator, "&"): lambda x, y: IntegerLiteral(x.value & y.value),
+        getattr(BinaryOperator, "|"): lambda x, y: IntegerLiteral(x.value | y.value),
+        getattr(BinaryOperator, "^"): lambda x, y: IntegerLiteral(x.value ^ y.value),
         # returns bool
         getattr(BinaryOperator, ">"): lambda x, y: BooleanLiteral(x.value > y.value),
         getattr(BinaryOperator, "<"): lambda x, y: BooleanLiteral(x.value < y.value),

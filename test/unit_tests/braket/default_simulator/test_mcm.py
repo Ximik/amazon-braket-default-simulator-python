@@ -3658,6 +3658,22 @@ class TestUnifiedMCMClassicalVariables:
             "sr": "00000000",
         }
 
+    def test_bitwise_operators_on_uint(self, simulator):
+        """&, | and ^ on uint act on the bit representations (classical.rst)."""
+        qasm = """
+        OPENQASM 3.0;
+        uint[6] u = 37;
+        output uint[6] r;
+        output uint[6] s;
+        output uint[6] t;
+        r = u & 7;
+        s = u | 26;
+        u ^= 63;
+        t = u;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        assert result.outputs[0] == {"r": 5, "s": 63, "t": 26}
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """
