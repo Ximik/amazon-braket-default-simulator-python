@@ -3540,6 +3540,46 @@ class TestUnifiedMCMClassicalVariables:
             "sr": "00000000",
         }
 
+    def test_bitwise_operators_on_uint(self, simulator):
+        """&, | and ^ on uint act on the bit representations (classical.rst)."""
+        qasm = """
+        OPENQASM 3.0;
+        uint[6] u = 37;
+        output uint[6] r;
+        output uint[6] s;
+        output uint[6] t;
+        r = u & 7;
+        s = u | 26;
+        u ^= 63;
+        t = u;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        assert result.outputs[0] == {"r": 5, "s": 63, "t": 26}
+
+    @pytest.mark.parametrize(
+        "definition, statement",
+        [
+            ("def g(qubit[1] r) { x r[0]; }", "g(q[0:0]);"),
+            ("def g(qubit z, int r) { x z; }", "g(q[0], 3);"),
+            ("", "for int i in [0:0] { int r = 5; x q[0]; }"),
+        ],
+    )
+    def test_measurement_applied_while_target_is_shadowed(self, simulator, definition, statement):
+        """A deferred measurement applied where its target is shadowed still sets the target."""
+        qasm = f"""
+        OPENQASM 3.0;
+        {definition}
+        qubit[2] q;
+        bit[2] r = "01";
+        output bit[2] out;
+        h q[0];
+        r[0] = measure q[0];
+        {statement}
+        out = r;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=400)
+        assert {tuple(o["out"]) for o in result.outputs} == {(0, 1), (1, 1)}
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """
