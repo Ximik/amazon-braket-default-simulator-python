@@ -3860,6 +3860,47 @@ class TestUnifiedMCMClassicalVariables:
         assert all(o["b"] == o["c"] for o in result.outputs)
         assert {o["b"] for o in result.outputs} == {0, 1}
 
+    def test_reset_qubit_chosen_by_measurement(self, simulator):
+        """A reset qubit whose index depends on a measurement is chosen on each path: q[1]
+        after b = 0, q[2] after b = 1."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit[3] q;
+        output bit b;
+        output bit c;
+        x q[1];
+        x q[2];
+        h q[0];
+        b = measure q[0];
+        int j = 1 + int(b);
+        reset q[j];
+        c = measure q[2];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {(o["b"], o["c"]) for o in result.outputs} == {(0, 1), (1, 0)}
+
+    def test_index_sets_of_variables_in_measure_and_reset(self, simulator):
+        """Index sets whose elements are variables select qubits to measure and reset, also
+        when the variables depend on a measurement."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit[4] q;
+        output bit b;
+        output bit[2] c;
+        output bit[2] d;
+        x q[2];
+        x q[3];
+        h q[0];
+        b = measure q[0];
+        int j = 2 + int(b);
+        c[{0, 1}] = measure q[{1, j}];
+        reset q[{j - 1, -1}];
+        d = measure q[2:3];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        outcomes = {(o["b"], tuple(o["c"]), tuple(o["d"])) for o in result.outputs}
+        assert outcomes == {(0, (0, 1), (1, 0)), (1, (0, 1), (0, 0))}
+
     def test_angle_arithmetic_wraps_after_branching(self, simulator):
         """After a mid-circuit measurement, angle arithmetic still wraps modulo 2π, and `pi`
         in a condition is the built-in constant."""

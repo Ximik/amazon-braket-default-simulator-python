@@ -410,7 +410,17 @@ class Interpreter:
 
     @visit.register
     def _(self, node: QuantumReset) -> None:
-        self.context.add_reset(list(self.context.get_qubits(self._resolve_qubits(node.qubits))))
+        qubits = node.qubits
+        if (
+            self.context.supports_midcircuit_measurement
+            and isinstance(qubits, IndexedIdentifier)
+            and self.context.is_mcm_dependent(qubits.indices)
+        ):
+            # The reset qubit depends on a measurement: each path resets its own qubit.
+            for _ in self.context.iter_classical_scopes(qubits.indices):
+                self.context.add_reset(list(self.context.get_qubits(self._resolve_qubits(qubits))))
+            return
+        self.context.add_reset(list(self.context.get_qubits(self._resolve_qubits(qubits))))
 
     @visit.register
     def _(self, node: CompoundStatement) -> None:
@@ -495,7 +505,7 @@ class Interpreter:
         for index in indices:
             if isinstance(index, DiscreteSet):
                 self._uses_advanced_language_features = True
-                visited.append(index)
+                visited.append(DiscreteSet([self.visit(value) for value in index.values]))
             else:
                 for element in index:
                     if isinstance(element, RangeDefinition):
