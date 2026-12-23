@@ -1286,6 +1286,23 @@ class Interpreter:
         ):
             self._declare_alias_per_path(alias_name, node.value)
             return
+        if not isinstance(node.value, Identifier) and (
+            self._has_function_call(node.value) or self.context.is_mcm_dependent(node.value)
+        ):
+            # An index set or a concatenation with a call or a measured index: the calls run
+            # once, and the qubits must be the same on every path.
+            with self._expression_scope():
+                value = self._prepare_expression(node.value)
+                selections = [
+                    self._alias_qubits(value) for _ in self.context.iter_classical_scopes(value)
+                ]
+            if any(selection != selections[0] for selection in selections):
+                raise NotImplementedError(
+                    f"Alias {alias_name} selects different qubits after different measurement "
+                    "outcomes"
+                )
+            self._declare_alias(alias_name, selections[0], None)
+            return
         if isinstance(node.value, Identifier):
             # Simple alias: let q1 = q
             target = self._qubit_alias_target(node.value) or node.value
@@ -1294,6 +1311,10 @@ class Interpreter:
             qubits = self._alias_qubits(node.value)
             # The qubits may come from several registers, so they get a register of their own.
             target = None
+        self._declare_alias(alias_name, qubits, target)
+
+    def _declare_alias(self, alias_name: str, qubits, target) -> None:
+        """Declare `alias_name` for `qubits`, as the name `target` if it is one."""
         if self.context.in_global_scope:
             self.context.qubit_mapping[alias_name] = qubits
             target = target or Identifier(alias_name)

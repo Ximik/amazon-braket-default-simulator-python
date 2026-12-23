@@ -3787,6 +3787,9 @@ class TestUnifiedMCMClassicalVariables:
         [
             "bit b = measure t; int i = int(b) + 1; let r = q[i];",
             "let r = q[f(t) + 1];",
+            "bit b = measure t; int i = int(b) + 1; let r = q[{i, 0}];",
+            "let r = q[{f(t) + 1, 0}];",
+            "bit b = measure t; int i = int(b) + 1; let r = q[i] ++ q[0];",
         ],
     )
     def test_alias_of_measured_index_is_rejected(self, simulator, alias):
