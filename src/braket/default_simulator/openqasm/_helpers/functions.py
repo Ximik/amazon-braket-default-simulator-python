@@ -28,6 +28,17 @@ from ..parser.openqasm_ast import (
 from .builtins import BuiltinConstants, BuiltinFunctions
 from .casting import LiteralType, convert_bool_array_to_string
 
+
+def _shift_bits(x: ArrayLiteral, k: int) -> ArrayLiteral:
+    """Shift a bit register by k places towards lower indices (k < 0: higher), filling with zeros.
+    Element 0 is the most significant bit; bits shifted off the end are lost, so the width stays."""
+    n = len(x.values)
+    zeros = [BooleanLiteral(False)] * min(abs(k), n)
+    if k >= 0:
+        return ArrayLiteral(x.values[min(k, n) :] + zeros)
+    return ArrayLiteral(zeros + x.values[: max(n + k, 0)])
+
+
 operator_maps = {
     IntegerLiteral: {
         # returns int
@@ -105,12 +116,9 @@ operator_maps = {
         getattr(BinaryOperator, "^"): lambda x, y: ArrayLiteral(
             [BooleanLiteral(xv.value ^ yv.value) for xv, yv in zip(x.values, y.values)]
         ),
-        getattr(BinaryOperator, "<<"): lambda x, y: ArrayLiteral(
-            x.values[y.value :] + [BooleanLiteral(False) for _ in range(y.value)]
-        ),
-        getattr(BinaryOperator, ">>"): lambda x, y: ArrayLiteral(
-            [BooleanLiteral(False) for _ in range(y.value)] + x.values[: len(x.values) - y.value]
-        ),
+        # Element 0 is the most significant bit, so a left shift moves bits to lower indices.
+        getattr(BinaryOperator, "<<"): lambda x, y: _shift_bits(x, y.value),
+        getattr(BinaryOperator, ">>"): lambda x, y: _shift_bits(x, -y.value),
         getattr(UnaryOperator, "~"): lambda x: ArrayLiteral(
             [BooleanLiteral(not v.value) for v in x.values]
         ),
