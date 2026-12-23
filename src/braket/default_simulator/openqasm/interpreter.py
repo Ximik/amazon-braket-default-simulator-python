@@ -1471,6 +1471,14 @@ class Interpreter:
     def _(self, node: ReturnStatement) -> None:
         self._uses_advanced_language_features = True
         values = []
+        if isinstance(node.expression, QuantumMeasurement):
+            # `return measure q;` runs as `bit r = measure q; return r;`, r fresh.
+            size = len(self.context.get_qubits(self._resolve_qubits(node.expression.qubit)))
+            name = Identifier(f"@measure_result_{self._next_expression_temporary}")
+            self._next_expression_temporary += 1
+            bit_type = BitType(IntegerLiteral(size) if size > 1 else None)
+            self.visit(ClassicalDeclaration(bit_type, name, node.expression))
+            node = ReturnStatement(name)
         if node.expression is not None:
             with self._expression_scope():
                 expression = self._prepare_expression(node.expression)
