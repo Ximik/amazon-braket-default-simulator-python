@@ -2261,8 +2261,8 @@ def serializedATN():
         129,
         131,
         3,
-        4,
-        2,
+        12,
+        6,
         0,
         130,
         129,
@@ -2795,8 +2795,8 @@ def serializedATN():
         186,
         188,
         3,
-        4,
-        2,
+        12,
+        6,
         0,
         187,
         186,
@@ -7740,11 +7740,11 @@ class qasm3Parser(Parser):
         def version(self):
             return self.getTypedRuleContext(qasm3Parser.VersionContext, 0)
 
-        def statement(self, i: int = None):
+        def statementOrScope(self, i: int = None):
             if i is None:
-                return self.getTypedRuleContexts(qasm3Parser.StatementContext)
+                return self.getTypedRuleContexts(qasm3Parser.StatementOrScopeContext)
             else:
-                return self.getTypedRuleContext(qasm3Parser.StatementContext, i)
+                return self.getTypedRuleContext(qasm3Parser.StatementOrScopeContext, i)
 
         def getRuleIndex(self):
             return qasm3Parser.RULE_program
@@ -7780,11 +7780,11 @@ class qasm3Parser(Parser):
             self.state = 132
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            while (((_la) & ~0x3F) == 0 and ((1 << _la) & 306104036898627580) != 0) or (
+            while (((_la) & ~0x3F) == 0 and ((1 << _la) & 378161630936555516) != 0) or (
                 ((_la - 68) & ~0x3F) == 0 and ((1 << (_la - 68)) & 268179457) != 0
             ):
                 self.state = 129
-                self.statement()
+                self.statementOrScope()
                 self.state = 134
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
@@ -8285,11 +8285,11 @@ class qasm3Parser(Parser):
         def RBRACE(self):
             return self.getToken(qasm3Parser.RBRACE, 0)
 
-        def statement(self, i: int = None):
+        def statementOrScope(self, i: int = None):
             if i is None:
-                return self.getTypedRuleContexts(qasm3Parser.StatementContext)
+                return self.getTypedRuleContexts(qasm3Parser.StatementOrScopeContext)
             else:
-                return self.getTypedRuleContext(qasm3Parser.StatementContext, i)
+                return self.getTypedRuleContext(qasm3Parser.StatementOrScopeContext, i)
 
         def getRuleIndex(self):
             return qasm3Parser.RULE_scope
@@ -8320,11 +8320,11 @@ class qasm3Parser(Parser):
             self.state = 189
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            while (((_la) & ~0x3F) == 0 and ((1 << _la) & 306104036898627580) != 0) or (
+            while (((_la) & ~0x3F) == 0 and ((1 << _la) & 378161630936555516) != 0) or (
                 ((_la - 68) & ~0x3F) == 0 and ((1 << (_la - 68)) & 268179457) != 0
             ):
                 self.state = 186
-                self.statement()
+                self.statementOrScope()
                 self.state = 191
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)

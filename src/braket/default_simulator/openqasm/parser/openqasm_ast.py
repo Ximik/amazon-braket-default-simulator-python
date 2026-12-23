@@ -42,6 +42,7 @@ __all__ = [
     "ClassicalAssignment",
     "ClassicalDeclaration",
     "ClassicalType",
+    "CompoundStatement",
     "ComplexType",
     "Concatenation",
     "ConstantDeclaration",
@@ -595,6 +596,21 @@ class QuantumReset(QuantumStatement):
     """
 
     qubits: IndexedIdentifier | Identifier
+
+
+@dataclass
+class CompoundStatement(Statement):
+    """
+    A scope among statements.
+
+    Example::
+
+        {
+            int i = 1;
+        }
+    """
+
+    statements: list[Statement]
 
 
 @dataclass

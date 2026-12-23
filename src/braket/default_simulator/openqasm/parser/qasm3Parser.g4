@@ -1,7 +1,7 @@
 /* Apache V2 usage with no significant modifications
    Source: https://github.com/openqasm/openqasm/blob/429781bb9c95ef15944861f306ac6b9e4ff0abf0/source/grammar/qasm3Parser.g4
    License: https://github.com/openqasm/openqasm/blob/main/LICENSE
-   The switch and nop statements are added from
+   The switch and nop statements, and scopes among statements, are added from
    https://github.com/openqasm/openqasm/blob/ast-py/v1.0.2/source/grammar/qasm3Parser.g4
 */
 
@@ -11,7 +11,7 @@ options {
     tokenVocab = qasm3Lexer;
 }
 
-program: version? statement* EOF;
+program: version? statementOrScope* EOF;
 version: OPENQASM VersionSpecifier SEMICOLON;
 
 // A statement is any valid single statement of an OpenQASM 3 program, with the
@@ -55,7 +55,7 @@ statement:
     )
 ;
 annotation: AnnotationKeyword RemainingLineContent?;
-scope: LBRACE statement* RBRACE;
+scope: LBRACE statementOrScope* RBRACE;
 pragma: PRAGMA RemainingLineContent;
 
 statementOrScope: statement | scope;

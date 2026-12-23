@@ -190,7 +190,7 @@ class QASMNodeVisitor(qasm3ParserVisitor):
     def visitProgram(self, ctx: qasm3Parser.ProgramContext):
         with self._push_context(ctx):
             version = ctx.version().VersionSpecifier().getText() if ctx.version() else None
-            statements = [self.visit(statement) for statement in ctx.statement()]
+            statements = [self._visit_scope_item(item) for item in ctx.statementOrScope()]
             return ast.Program(statements=statements, version=version)
 
     @span
@@ -209,7 +209,14 @@ class QASMNodeVisitor(qasm3ParserVisitor):
         )
 
     def visitScope(self, ctx: qasm3Parser.ScopeContext) -> list[ast.Statement]:
-        return [self.visit(statement) for statement in ctx.statement()]
+        return [self._visit_scope_item(item) for item in ctx.statementOrScope()]
+
+    def _visit_scope_item(self, ctx: qasm3Parser.StatementOrScopeContext) -> ast.Statement:
+        """A statement of a program or a scope, where a scope is a compound statement."""
+        if not ctx.scope():
+            return self.visit(ctx.statement())
+        with self._push_scope(ctx):
+            return ast.CompoundStatement(statements=self.visit(ctx.scope()))
 
     @span
     def visitPragma(self, ctx: qasm3Parser.PragmaContext):

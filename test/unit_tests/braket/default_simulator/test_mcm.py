@@ -3190,6 +3190,33 @@ class TestUnifiedMCMClassicalVariables:
         with pytest.raises(QASM3ParsingError, match="a case after 'default'"):
             simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
 
+    @pytest.mark.parametrize(
+        "statements, expected",
+        [
+            ("{ int n = 5; r = n; }", {"0 5", "1 5"}),
+            ("int n = 1; { int n = 5; r += n; } r += n;", {"0 6", "1 6"}),
+            ("{ { r = 2; } r += 1; }", {"0 3", "1 3"}),
+            ("{ int n = int(m) + 3; { r = n; } }", {"0 3", "1 4"}),
+            ("for int i in [0:2] { { if (m) break; } r += 1; }", {"0 3", "1 0"}),
+            ("{ g q[1]; } r = 7;", {"0 7", "1 7"}),
+        ],
+    )
+    def test_scope_among_statements(self, simulator, statements, expected):
+        """A scope among statements runs its statements; its declarations end with it."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g a {{ {{ x a; }} {{ x a; }} }}
+        qubit[2] q;
+        output bit m;
+        output int r;
+        r = 0;
+        h q[0];
+        m = measure q[0];
+        {statements}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {f"{o['m']} {o['r']}" for o in result.outputs} == expected
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """
