@@ -3628,6 +3628,36 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
         assert (result.outputs[0]["c"], result.outputs[0]["d"]) == (1, [0, 1, 0])
 
+    def test_rotations_and_long_shifts_of_bits(self, simulator):
+        """rotl and rotr as in classical.rst; a shift by more than the width gives zeros."""
+        qasm = """
+        OPENQASM 3.0;
+        bit[8] a = "10001111";
+        int k = 2;
+        output bit[8] l;
+        output bit[8] r;
+        output bit[8] n;
+        output bit[8] w;
+        output bit[8] sl;
+        output bit[8] sr;
+        l = rotl(a, k);
+        r = rotr(a, 2);
+        n = rotl(a, -2);
+        w = rotl("10001111", 10);
+        sl = a << 9;
+        sr = a >> (k + 7);
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        bits = {name: "".join(str(b) for b in reversed(v)) for name, v in result.outputs[0].items()}
+        assert bits == {
+            "l": "00111110",
+            "r": "11100011",
+            "n": "11100011",
+            "w": "00111110",
+            "sl": "00000000",
+            "sr": "00000000",
+        }
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """
