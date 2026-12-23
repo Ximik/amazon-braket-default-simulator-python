@@ -2888,6 +2888,30 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({"11": 10})
 
+    @pytest.mark.parametrize(
+        "condition",
+        ["bool(b[0])", "int(b[0]) == 1", "bool(int(b[0]))", "uint[1](b[0]) == 1"],
+    )
+    def test_branching_condition_with_cast(self, simulator, condition):
+        """A cast in a condition that depends on a measurement is evaluated on each path,
+        not once before branching."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        bit[2] b;
+
+        h q[0];
+        b[0] = measure q[0];
+
+        if ({condition}) {{
+            x q[1];
+        }}
+        b[1] = measure q[1];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        # q[1] is flipped exactly when q[0] was measured as 1.
+        assert set(Counter(["".join(m) for m in result.measurements])) == {"00", "11"}
+
     def test_branched_measurement_into_range_destination(self, simulator):
         """A range destination writes one bit per measured qubit."""
         qasm = """
