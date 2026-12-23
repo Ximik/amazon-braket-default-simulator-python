@@ -51,6 +51,9 @@ def cast_to(into: ClassicalType | type[LiteralType], variable: LiteralType) -> L
     if type(variable) is into:
         return variable
     if into == BooleanLiteral or isinstance(into, BoolType):
+        if isinstance(variable, ArrayLiteral):
+            # A bit register is true when any of its bits is set (`val != 0`).
+            return BooleanLiteral(any(bit.value for bit in variable.values))
         return BooleanLiteral(bool(variable.value))
     if into == IntegerLiteral:
         return IntegerLiteral(int(variable.value))

@@ -3105,6 +3105,7 @@ class TestUnifiedMCMClassicalVariables:
             "uint[4](a) == 1",
             "int[4](t) == -6",
             "int(t) == 10",
+            "bool(t) && !bool(a >> 1)",
             'int[4]("1110") == -2',
             'bit[4](6) == "0110"',
             'a << 1 == "0010"',
