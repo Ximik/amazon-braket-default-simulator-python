@@ -1249,6 +1249,16 @@ class Interpreter:
     def _(self, node: AliasStatement) -> None:
         """Handle alias statements (let q1 = q, let part = q[1:2], let combined = q1 ++ q2[{0}])."""
         alias_name = node.target.name
+        if (
+            isinstance(node.value, IndexExpression)
+            and isinstance(node.value.index, list)
+            and (
+                self._has_function_call(node.value.index)
+                or self.context.is_mcm_dependent(node.value.index)
+            )
+        ):
+            self._declare_alias_per_path(alias_name, node.value)
+            return
         if isinstance(node.value, Identifier):
             # Simple alias: let q1 = q
             target = self._qubit_alias_target(node.value) or node.value
@@ -1263,6 +1273,24 @@ class Interpreter:
         elif target is None:
             target = self.context.add_local_qubits(alias_name, qubits)
         self.context.declare_qubit_alias(alias_name, target)
+
+    def _declare_alias_per_path(self, alias_name: str, value: IndexExpression) -> None:
+        """Declare an alias whose index calls a subroutine or depends on a measurement. The
+        index is evaluated once, here. Qubits that differ between paths are not supported:
+        qubit aliases are shared by all paths."""
+        with self._expression_scope():
+            value = copy(value)
+            value.index = self._prepare_values(value.index)
+            targets = [target for _, target in self._expression_values(value)]
+        if any(target != targets[0] for target in targets):
+            raise NotImplementedError(
+                f"Alias {alias_name} selects different qubits after different measurement outcomes"
+            )
+        target = targets[0]
+        if isinstance(target, IndexedIdentifier):
+            (index,) = target.indices
+            target = IndexExpression(target.name, index)
+        self.visit(AliasStatement(Identifier(alias_name), target))
 
     def _alias_qubits(self, value) -> tuple[int, ...]:
         """The qubits of the value of an alias: a name, an index of a name, or a concatenation

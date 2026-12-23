@@ -3782,6 +3782,28 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
         assert result.outputs[0] == pytest.approx({"f": 3 * math.pi / 4, "g": 5 * math.pi / 4})
 
+    @pytest.mark.parametrize(
+        "alias",
+        [
+            "bit b = measure t; int i = int(b) + 1; let r = q[i];",
+            "let r = q[f(t) + 1];",
+        ],
+    )
+    def test_alias_of_measured_index_is_rejected(self, simulator, alias):
+        """Aliases are shared by all paths, so one that selects a qubit by a measured value
+        is rejected instead of taking the qubit of one path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        def f(qubit t) -> int {{ bit b = measure t; return int(b); }}
+        qubit[3] q;
+        qubit t;
+        h t;
+        {alias}
+        x r;
+        """
+        with pytest.raises(NotImplementedError, match="selects different qubits"):
+            simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """
