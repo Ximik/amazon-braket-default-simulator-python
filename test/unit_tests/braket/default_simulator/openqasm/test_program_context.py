@@ -754,7 +754,7 @@ def test_control_flow_without_shots_reads_measurement_as_zero():
     context = _build(qasm, shots=0)
     assert not context.is_branched
     assert _slots(context.circuit) == [Slot(register="b", element=0, qubit=0)]
-    assert context.get_value("b") == IntegerLiteral(0)
+    assert context.get_value("b") == BooleanLiteral(False)
     # b reads as 0, so the conditional X on q[1] is not applied
     assert [ins.targets for ins in context.circuit.instructions] == [(0,)]
 
