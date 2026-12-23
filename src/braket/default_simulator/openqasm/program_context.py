@@ -582,6 +582,8 @@ class AbstractProgramContext(ABC):
         """
         self.symbol_table.add_symbol(name, Identifier)
         self.variable_table.add_variable(name, value)
+        # The alias hides a bit variable of the same name in an outer scope.
+        self.register_table.add_register(name, None)
 
     def enter_scope(self) -> ScopeManager:
         """
@@ -2420,13 +2422,29 @@ class ProgramContext(AbstractProgramContext):
                 measurement was deferred. Their outcome is recorded but not written
                 into the variable, so the program's value stands.
         """
-        # A deferred measurement may be flushed after its destination went out of
-        # scope (or was shadowed); the outcome is still recorded for ``measurements``
-        # but there is no program variable left to update.
-        in_scope = self.register_table.get_register(register.name) is register
+        # A deferred measurement may be applied after its destination went out of
+        # scope; the outcome is still recorded for ``measurements`` but there is no
+        # program variable left to update. If the destination is only shadowed, its
+        # variable is the one of the frame that declared it: deferred measurements are
+        # applied right after the paths are created, when frame i is scope i.
+        frame = None
+        if self.register_table.get_register(register.name) is not register:
+            frame = next(
+                (
+                    i
+                    for i, scope in enumerate(self.register_table._scopes)
+                    if scope.get(register.name) is register
+                ),
+                -1,
+            )
         for path_idx in self._active_path_indices:
             path = self._paths[path_idx]
-            framed_var = path.get_variable(register.name) if in_scope else None
+            framed_var = path.get_variable(register.name)
+            if frame is not None:
+                while framed_var is not None and framed_var.frame_number > frame:
+                    framed_var = framed_var.previous
+                if framed_var is not None and framed_var.frame_number != frame:
+                    framed_var = None
             for qubit_idx, slot in zip(target, bound, strict=True):
                 outcome = path.measurements[qubit_idx][-1]
                 path.mcm_outcomes[slot] = outcome
