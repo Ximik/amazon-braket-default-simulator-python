@@ -3199,6 +3199,8 @@ class TestUnifiedMCMClassicalVariables:
             ("{ int n = int(m) + 3; { r = n; } }", {"0 3", "1 4"}),
             ("for int i in [0:2] { { if (m) break; } r += 1; }", {"0 3", "1 0"}),
             ("{ g q[1]; } r = 7;", {"0 7", "1 7"}),
+            ("int n = 1; box { int n = 5; r = n; } r += n;", {"0 6", "1 6"}),
+            ("box { int n = int(m) + 2; if (m) { r = n; } }", {"0 0", "1 3"}),
         ],
     )
     def test_scope_among_statements(self, simulator, statements, expected):

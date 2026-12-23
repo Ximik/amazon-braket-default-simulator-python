@@ -819,8 +819,9 @@ class Interpreter:
             self.context.add_verbatim_marker(VerbatimBoxDelimiter.END_VERBATIM)
             self.context.in_verbatim_box = False
         else:
-            for instr_node in node.body:
-                self.visit(instr_node)
+            with self.context.enter_scope():
+                for instr_node in node.body:
+                    self.visit(instr_node)
 
     @visit.register
     def _(self, node: QuantumMeasurementStatement) -> None:
