@@ -89,9 +89,10 @@ def _(
 def _(into: IntType, variable: LiteralType) -> IntegerLiteral:
     """Cast to int with overflow warnings"""
     if isinstance(variable, ArrayLiteral):
-        # Two's complement: the last element, the most significant bit, is the sign.
+        # Two's complement in the width of the target: the last element, the most significant
+        # bit, is the sign only for int[n] of the register's own width. Wider, it is a value bit.
         value = int(convert_bool_array_to_string(variable), base=2)
-        if variable.values[-1].value:
+        if into.size is not None and variable.values[-1].value:
             value -= 2 ** len(variable.values)
     else:
         value = variable.value
