@@ -65,7 +65,8 @@ def convert_discrete_set_to_list(discrete_set: DiscreteSet) -> list:
 
 def get_type_width(var_type: ClassicalType):
     if isinstance(var_type, ArrayType):
-        return var_type.base_type.size
+        # A bool has no width.
+        return getattr(var_type.base_type, "size", None)
     elif isinstance(var_type, (IntType, UintType, FloatLiteral, BitType)):
         return var_type.size
 

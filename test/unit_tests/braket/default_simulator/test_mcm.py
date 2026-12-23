@@ -3244,6 +3244,23 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {f"{o['m']} {o['total']}" for o in result.outputs} == expected
 
+    def test_branch_on_bool_array_element(self, simulator):
+        """A condition reads an element of a bool array on each path."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit q;
+        output bit m;
+        output int r;
+        array[bool, 2] c = {true, false};
+        r = 0;
+        h q;
+        m = measure q;
+        if (m) c[1] = true;
+        if (!c[1]) r = 1;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {f"{o['m']} {o['r']}" for o in result.outputs} == {"0 1", "1 0"}
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """
