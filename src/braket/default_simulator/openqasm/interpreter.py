@@ -380,8 +380,12 @@ class Interpreter:
         return UnaryExpression(node.op, expression)
 
     @visit.register
-    def _(self, node: Cast) -> LiteralType:
-        return cast_to(node.type, self.visit(node.argument))
+    def _(self, node: Cast) -> Cast | LiteralType:
+        argument = self.visit(node.argument)
+        # In a gate body being inlined, the argument may still read gate parameters.
+        if not is_literal(argument) and not isinstance(argument, SymbolLiteral):
+            return Cast(node.type, argument)
+        return cast_to(node.type, argument)
 
     @visit.register(BooleanLiteral)
     @visit.register(IntegerLiteral)
@@ -586,9 +590,17 @@ class Interpreter:
                         for qubit_called, qubit_defined in zip(gate_qubits, gate_def.qubits):
                             self.context.declare_qubit_alias(qubit_defined.name, qubit_called)
 
+                        # A parameter is an angle, so the body sees its argument modulo 2π;
+                        # an argument that reads the outer gate's parameters is reduced when
+                        # the outer gate is called.
                         for param_called, param_defined in zip(
                             statement.arguments, gate_def.arguments
                         ):
+                            param_called = (
+                                cast_to(AngleType(), param_called)
+                                if is_literal(param_called)
+                                else Cast(AngleType(), param_called)
+                            )
                             self.context.declare_variable(
                                 param_defined.name, Identifier, param_called
                             )

@@ -3429,6 +3429,24 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({"0": 10})
 
+    @pytest.mark.parametrize("call", ["outer q;", "doubled(pi) q;"])
+    def test_nested_gate_parameter_is_an_angle(self, simulator, call):
+        """A gate called in the body of another gate also sees its arguments modulo 2π, both a
+        literal and an expression of the outer gate's parameters: half of 2π is 0, not π."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate inner(t) a {{ rx(t) a; }}
+        gate half(t) a {{ inner(t / 2) a; }}
+        gate outer a {{ half(-2 * pi) a; }}
+        gate doubled(s) a {{ half(s * 2) a; }}
+        qubit q;
+        bit b;
+        {call}
+        b = measure q;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"0": 10})
+
     @pytest.mark.parametrize(
         "application",
         [

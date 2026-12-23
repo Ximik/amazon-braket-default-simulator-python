@@ -47,6 +47,7 @@ from braket.default_simulator.noise_operations import (
 from braket.default_simulator.observables import Hermitian, PauliY
 from braket.default_simulator.openqasm import interpreter as interp_module
 from braket.default_simulator.openqasm._helpers.casting import (
+    cast_to,
     convert_bool_array_to_string,
     convert_string_to_bool_array,
 )
@@ -62,6 +63,7 @@ from braket.default_simulator.openqasm.parser.openqasm_ast import (
     BitType,
     BooleanLiteral,
     BoolType,
+    Cast,
     FloatLiteral,
     FloatType,
     Identifier,
@@ -829,6 +831,7 @@ def test_gate_def():
             )
         ],
     )
+    # x0 and x1 are inlined with their parameters as angles, reduced modulo 2π.
     assert context.get_gate_definition("x2") == QuantumGateDefinition(
         name=Identifier("x2"),
         arguments=[Identifier("p")],
@@ -850,7 +853,7 @@ def test_gate_def():
                 arguments=[
                     SymbolLiteral(sympy.pi),
                     IntegerLiteral(0),
-                    Identifier("p"),
+                    Cast(AngleType(), Identifier("p")),
                 ],
                 qubits=[Identifier("a")],
             ),
@@ -860,7 +863,7 @@ def test_gate_def():
                 arguments=[
                     SymbolLiteral(sympy.pi),
                     IntegerLiteral(0),
-                    FloatLiteral(np.pi),
+                    cast_to(AngleType(), FloatLiteral(np.pi)),
                 ],
                 qubits=[Identifier("a")],
             ),
