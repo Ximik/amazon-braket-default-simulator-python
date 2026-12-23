@@ -14,7 +14,7 @@ def serializedATN():
     return [
         4,
         1,
-        105,
+        106,
         803,
         2,
         0,
@@ -1809,52 +1809,52 @@ def serializedATN():
         26,
         2,
         0,
-        29,
-        29,
-        31,
-        31,
+        30,
+        30,
+        32,
+        32,
         2,
         0,
-        64,
-        64,
-        82,
-        82,
+        65,
+        65,
+        83,
+        83,
         2,
         0,
-        68,
-        68,
-        79,
+        69,
+        69,
         80,
+        81,
         2,
         0,
-        53,
-        53,
-        86,
-        95,
+        54,
+        54,
+        87,
+        96,
         2,
         0,
-        69,
-        69,
-        71,
+        70,
+        70,
         72,
+        73,
         2,
         0,
-        66,
-        66,
-        68,
-        68,
+        67,
+        67,
+        69,
+        69,
         1,
         0,
-        45,
         46,
+        47,
         1,
         0,
         27,
-        28,
+        29,
         1,
         0,
-        91,
         92,
+        93,
         887,
         0,
         127,
@@ -2321,13 +2321,13 @@ def serializedATN():
         138,
         139,
         5,
-        102,
+        103,
         0,
         0,
         139,
         140,
         5,
-        61,
+        62,
         0,
         0,
         140,
@@ -2765,7 +2765,7 @@ def serializedATN():
         182,
         184,
         5,
-        105,
+        106,
         0,
         0,
         183,
@@ -2789,7 +2789,7 @@ def serializedATN():
         185,
         189,
         5,
-        56,
+        57,
         0,
         0,
         186,
@@ -2837,7 +2837,7 @@ def serializedATN():
         192,
         193,
         5,
-        57,
+        58,
         0,
         0,
         193,
@@ -2855,7 +2855,7 @@ def serializedATN():
         195,
         196,
         5,
-        105,
+        106,
         0,
         0,
         196,
@@ -2903,13 +2903,13 @@ def serializedATN():
         202,
         203,
         5,
-        96,
+        97,
         0,
         0,
         203,
         204,
         5,
-        61,
+        62,
         0,
         0,
         204,
@@ -2927,13 +2927,13 @@ def serializedATN():
         206,
         207,
         5,
-        96,
+        97,
         0,
         0,
         207,
         208,
         5,
-        61,
+        62,
         0,
         0,
         208,
@@ -2951,7 +2951,7 @@ def serializedATN():
         210,
         211,
         5,
-        61,
+        62,
         0,
         0,
         211,
@@ -2969,7 +2969,7 @@ def serializedATN():
         213,
         214,
         5,
-        61,
+        62,
         0,
         0,
         214,
@@ -2987,7 +2987,7 @@ def serializedATN():
         216,
         217,
         5,
-        61,
+        62,
         0,
         0,
         217,
@@ -3011,7 +3011,7 @@ def serializedATN():
         220,
         221,
         5,
-        91,
+        92,
         0,
         0,
         221,
@@ -3029,7 +3029,7 @@ def serializedATN():
         223,
         224,
         5,
-        54,
+        55,
         0,
         0,
         224,
@@ -3041,7 +3041,7 @@ def serializedATN():
         225,
         226,
         5,
-        55,
+        56,
         0,
         0,
         226,
@@ -3053,7 +3053,7 @@ def serializedATN():
         227,
         229,
         5,
-        91,
+        92,
         0,
         0,
         228,
@@ -3101,7 +3101,7 @@ def serializedATN():
         233,
         234,
         5,
-        58,
+        59,
         0,
         0,
         234,
@@ -3113,7 +3113,7 @@ def serializedATN():
         235,
         236,
         5,
-        59,
+        60,
         0,
         0,
         236,
@@ -3197,7 +3197,7 @@ def serializedATN():
         246,
         247,
         5,
-        61,
+        62,
         0,
         0,
         247,
@@ -3215,7 +3215,7 @@ def serializedATN():
         249,
         250,
         5,
-        58,
+        59,
         0,
         0,
         250,
@@ -3227,7 +3227,7 @@ def serializedATN():
         251,
         252,
         5,
-        59,
+        60,
         0,
         0,
         252,
@@ -3251,7 +3251,7 @@ def serializedATN():
         255,
         256,
         5,
-        58,
+        59,
         0,
         0,
         256,
@@ -3263,13 +3263,13 @@ def serializedATN():
         257,
         258,
         5,
-        59,
+        60,
         0,
         0,
         258,
         262,
         5,
-        56,
+        57,
         0,
         0,
         259,
@@ -3317,7 +3317,7 @@ def serializedATN():
         265,
         266,
         5,
-        57,
+        58,
         0,
         0,
         266,
@@ -3383,7 +3383,7 @@ def serializedATN():
         275,
         277,
         5,
-        52,
+        53,
         0,
         0,
         276,
@@ -3413,7 +3413,7 @@ def serializedATN():
         279,
         280,
         5,
-        61,
+        62,
         0,
         0,
         280,
@@ -3467,7 +3467,7 @@ def serializedATN():
         287,
         288,
         5,
-        49,
+        50,
         0,
         0,
         288,
@@ -3503,7 +3503,7 @@ def serializedATN():
         292,
         293,
         5,
-        61,
+        62,
         0,
         0,
         293,
@@ -3557,13 +3557,13 @@ def serializedATN():
         300,
         306,
         5,
-        91,
+        92,
         0,
         0,
         301,
         303,
         5,
-        58,
+        59,
         0,
         0,
         302,
@@ -3593,7 +3593,7 @@ def serializedATN():
         305,
         307,
         5,
-        59,
+        60,
         0,
         0,
         306,
@@ -3647,7 +3647,7 @@ def serializedATN():
         312,
         313,
         5,
-        61,
+        62,
         0,
         0,
         313,
@@ -3701,13 +3701,13 @@ def serializedATN():
         320,
         326,
         5,
-        42,
+        43,
         0,
         0,
         321,
         323,
         5,
-        58,
+        59,
         0,
         0,
         322,
@@ -3737,7 +3737,7 @@ def serializedATN():
         325,
         327,
         5,
-        59,
+        60,
         0,
         0,
         326,
@@ -3809,7 +3809,7 @@ def serializedATN():
         334,
         336,
         5,
-        61,
+        62,
         0,
         0,
         335,
@@ -3839,7 +3839,7 @@ def serializedATN():
         338,
         339,
         5,
-        65,
+        66,
         0,
         0,
         339,
@@ -3869,7 +3869,7 @@ def serializedATN():
         342,
         343,
         5,
-        61,
+        62,
         0,
         0,
         343,
@@ -3881,7 +3881,7 @@ def serializedATN():
         344,
         345,
         5,
-        50,
+        51,
         0,
         0,
         345,
@@ -3893,7 +3893,7 @@ def serializedATN():
         346,
         347,
         5,
-        61,
+        62,
         0,
         0,
         347,
@@ -3935,7 +3935,7 @@ def serializedATN():
         352,
         353,
         5,
-        61,
+        62,
         0,
         0,
         353,
@@ -3953,13 +3953,13 @@ def serializedATN():
         355,
         356,
         5,
-        91,
+        92,
         0,
         0,
         356,
         357,
         5,
-        64,
+        65,
         0,
         0,
         357,
@@ -3971,7 +3971,7 @@ def serializedATN():
         358,
         359,
         5,
-        61,
+        62,
         0,
         0,
         359,
@@ -4013,13 +4013,13 @@ def serializedATN():
         364,
         367,
         5,
-        91,
+        92,
         0,
         0,
         365,
         366,
         5,
-        64,
+        65,
         0,
         0,
         366,
@@ -4049,7 +4049,7 @@ def serializedATN():
         369,
         370,
         5,
-        61,
+        62,
         0,
         0,
         370,
@@ -4073,13 +4073,13 @@ def serializedATN():
         373,
         374,
         5,
-        91,
+        92,
         0,
         0,
         374,
         375,
         5,
-        64,
+        65,
         0,
         0,
         375,
@@ -4091,7 +4091,7 @@ def serializedATN():
         376,
         377,
         5,
-        61,
+        62,
         0,
         0,
         377,
@@ -4139,13 +4139,13 @@ def serializedATN():
         383,
         384,
         5,
-        91,
+        92,
         0,
         0,
         384,
         385,
         5,
-        61,
+        62,
         0,
         0,
         385,
@@ -4163,7 +4163,7 @@ def serializedATN():
         387,
         389,
         5,
-        91,
+        92,
         0,
         0,
         388,
@@ -4193,7 +4193,7 @@ def serializedATN():
         391,
         392,
         5,
-        61,
+        62,
         0,
         0,
         392,
@@ -4211,13 +4211,13 @@ def serializedATN():
         394,
         395,
         5,
-        91,
+        92,
         0,
         0,
         395,
         396,
         5,
-        61,
+        62,
         0,
         0,
         396,
@@ -4235,13 +4235,13 @@ def serializedATN():
         398,
         399,
         5,
-        91,
+        92,
         0,
         0,
         399,
         401,
         5,
-        58,
+        59,
         0,
         0,
         400,
@@ -4271,7 +4271,7 @@ def serializedATN():
         403,
         405,
         5,
-        59,
+        60,
         0,
         0,
         404,
@@ -4319,13 +4319,13 @@ def serializedATN():
         410,
         411,
         5,
-        91,
+        92,
         0,
         0,
         411,
         413,
         5,
-        58,
+        59,
         0,
         0,
         412,
@@ -4355,7 +4355,7 @@ def serializedATN():
         415,
         417,
         5,
-        59,
+        60,
         0,
         0,
         416,
@@ -4385,7 +4385,7 @@ def serializedATN():
         419,
         420,
         5,
-        61,
+        62,
         0,
         0,
         420,
@@ -4403,13 +4403,13 @@ def serializedATN():
         422,
         428,
         5,
-        91,
+        92,
         0,
         0,
         423,
         425,
         5,
-        58,
+        59,
         0,
         0,
         424,
@@ -4439,7 +4439,7 @@ def serializedATN():
         427,
         429,
         5,
-        59,
+        60,
         0,
         0,
         428,
@@ -4523,7 +4523,7 @@ def serializedATN():
         439,
         440,
         5,
-        61,
+        62,
         0,
         0,
         440,
@@ -4541,7 +4541,7 @@ def serializedATN():
         442,
         443,
         5,
-        61,
+        62,
         0,
         0,
         443,
@@ -4559,13 +4559,13 @@ def serializedATN():
         445,
         451,
         5,
-        91,
+        92,
         0,
         0,
         446,
         448,
         5,
-        58,
+        59,
         0,
         0,
         447,
@@ -4595,7 +4595,7 @@ def serializedATN():
         450,
         452,
         5,
-        59,
+        60,
         0,
         0,
         451,
@@ -4649,7 +4649,7 @@ def serializedATN():
         457,
         461,
         5,
-        56,
+        57,
         0,
         0,
         458,
@@ -4697,7 +4697,7 @@ def serializedATN():
         464,
         465,
         5,
-        57,
+        58,
         0,
         0,
         465,
@@ -4715,7 +4715,7 @@ def serializedATN():
         467,
         468,
         5,
-        58,
+        59,
         0,
         0,
         468,
@@ -4727,7 +4727,7 @@ def serializedATN():
         469,
         470,
         5,
-        59,
+        60,
         0,
         0,
         470,
@@ -4781,7 +4781,7 @@ def serializedATN():
         477,
         478,
         5,
-        58,
+        59,
         0,
         0,
         478,
@@ -4793,7 +4793,7 @@ def serializedATN():
         479,
         480,
         5,
-        59,
+        60,
         0,
         0,
         480,
@@ -4805,13 +4805,13 @@ def serializedATN():
         481,
         482,
         5,
-        48,
+        49,
         0,
         0,
         482,
         483,
         5,
-        58,
+        59,
         0,
         0,
         483,
@@ -4823,7 +4823,7 @@ def serializedATN():
         484,
         485,
         5,
-        59,
+        60,
         0,
         0,
         485,
@@ -4835,13 +4835,13 @@ def serializedATN():
         486,
         487,
         5,
-        91,
+        92,
         0,
         0,
         487,
         489,
         5,
-        58,
+        59,
         0,
         0,
         488,
@@ -4871,7 +4871,7 @@ def serializedATN():
         491,
         494,
         5,
-        59,
+        60,
         0,
         0,
         492,
@@ -4931,7 +4931,7 @@ def serializedATN():
         496,
         497,
         5,
-        70,
+        71,
         0,
         0,
         497,
@@ -4985,7 +4985,7 @@ def serializedATN():
         505,
         506,
         5,
-        84,
+        85,
         0,
         0,
         506,
@@ -5003,7 +5003,7 @@ def serializedATN():
         508,
         509,
         5,
-        83,
+        84,
         0,
         0,
         509,
@@ -5021,7 +5021,7 @@ def serializedATN():
         511,
         512,
         5,
-        81,
+        82,
         0,
         0,
         512,
@@ -5039,7 +5039,7 @@ def serializedATN():
         514,
         515,
         5,
-        75,
+        76,
         0,
         0,
         515,
@@ -5057,7 +5057,7 @@ def serializedATN():
         517,
         518,
         5,
-        77,
+        78,
         0,
         0,
         518,
@@ -5075,7 +5075,7 @@ def serializedATN():
         520,
         521,
         5,
-        73,
+        74,
         0,
         0,
         521,
@@ -5093,7 +5093,7 @@ def serializedATN():
         523,
         524,
         5,
-        76,
+        77,
         0,
         0,
         524,
@@ -5111,7 +5111,7 @@ def serializedATN():
         526,
         527,
         5,
-        74,
+        75,
         0,
         0,
         527,
@@ -5243,7 +5243,7 @@ def serializedATN():
         536,
         537,
         5,
-        67,
+        68,
         0,
         0,
         537,
@@ -5333,7 +5333,7 @@ def serializedATN():
         548,
         549,
         5,
-        51,
+        52,
         0,
         0,
         549,
@@ -5375,7 +5375,7 @@ def serializedATN():
         554,
         556,
         5,
-        60,
+        61,
         0,
         0,
         555,
@@ -5405,7 +5405,7 @@ def serializedATN():
         558,
         559,
         5,
-        60,
+        61,
         0,
         0,
         559,
@@ -5435,7 +5435,7 @@ def serializedATN():
         562,
         563,
         5,
-        56,
+        57,
         0,
         0,
         563,
@@ -5447,7 +5447,7 @@ def serializedATN():
         564,
         565,
         5,
-        63,
+        64,
         0,
         0,
         565,
@@ -5495,7 +5495,7 @@ def serializedATN():
         571,
         573,
         5,
-        63,
+        64,
         0,
         0,
         572,
@@ -5519,7 +5519,7 @@ def serializedATN():
         574,
         575,
         5,
-        57,
+        58,
         0,
         0,
         575,
@@ -5531,7 +5531,7 @@ def serializedATN():
         576,
         579,
         5,
-        56,
+        57,
         0,
         0,
         577,
@@ -5567,7 +5567,7 @@ def serializedATN():
         581,
         584,
         5,
-        63,
+        64,
         0,
         0,
         582,
@@ -5639,7 +5639,7 @@ def serializedATN():
         591,
         593,
         5,
-        63,
+        64,
         0,
         0,
         592,
@@ -5663,7 +5663,7 @@ def serializedATN():
         594,
         595,
         5,
-        57,
+        58,
         0,
         0,
         595,
@@ -5675,7 +5675,7 @@ def serializedATN():
         596,
         615,
         5,
-        54,
+        55,
         0,
         0,
         597,
@@ -5717,7 +5717,7 @@ def serializedATN():
         602,
         605,
         5,
-        63,
+        64,
         0,
         0,
         603,
@@ -5789,7 +5789,7 @@ def serializedATN():
         612,
         614,
         5,
-        63,
+        64,
         0,
         0,
         613,
@@ -5831,7 +5831,7 @@ def serializedATN():
         617,
         618,
         5,
-        55,
+        56,
         0,
         0,
         618,
@@ -5843,7 +5843,7 @@ def serializedATN():
         619,
         623,
         5,
-        91,
+        92,
         0,
         0,
         620,
@@ -5891,7 +5891,7 @@ def serializedATN():
         626,
         627,
         5,
-        65,
+        66,
         0,
         0,
         627,
@@ -5909,19 +5909,19 @@ def serializedATN():
         629,
         643,
         5,
-        43,
+        44,
         0,
         0,
         630,
         631,
         5,
-        44,
+        45,
         0,
         0,
         631,
         632,
         5,
-        58,
+        59,
         0,
         0,
         632,
@@ -5933,7 +5933,7 @@ def serializedATN():
         633,
         634,
         5,
-        59,
+        60,
         0,
         0,
         634,
@@ -5951,7 +5951,7 @@ def serializedATN():
         636,
         637,
         5,
-        58,
+        59,
         0,
         0,
         637,
@@ -5963,7 +5963,7 @@ def serializedATN():
         638,
         639,
         5,
-        59,
+        60,
         0,
         0,
         639,
@@ -6017,7 +6017,7 @@ def serializedATN():
         644,
         645,
         5,
-        78,
+        79,
         0,
         0,
         645,
@@ -6029,7 +6029,7 @@ def serializedATN():
         646,
         648,
         5,
-        33,
+        34,
         0,
         0,
         647,
@@ -6059,7 +6059,7 @@ def serializedATN():
         650,
         652,
         5,
-        34,
+        35,
         0,
         0,
         651,
@@ -6089,7 +6089,7 @@ def serializedATN():
         654,
         656,
         5,
-        35,
+        36,
         0,
         0,
         655,
@@ -6119,7 +6119,7 @@ def serializedATN():
         658,
         660,
         5,
-        36,
+        37,
         0,
         0,
         659,
@@ -6149,7 +6149,7 @@ def serializedATN():
         662,
         664,
         5,
-        37,
+        38,
         0,
         0,
         663,
@@ -6179,31 +6179,31 @@ def serializedATN():
         666,
         677,
         5,
-        32,
+        33,
         0,
         0,
         667,
         677,
         5,
-        40,
+        41,
         0,
         0,
         668,
         677,
         5,
-        41,
+        42,
         0,
         0,
         669,
         674,
         5,
-        38,
+        39,
         0,
         0,
         670,
         671,
         5,
-        54,
+        55,
         0,
         0,
         671,
@@ -6215,7 +6215,7 @@ def serializedATN():
         672,
         673,
         5,
-        55,
+        56,
         0,
         0,
         673,
@@ -6305,7 +6305,7 @@ def serializedATN():
         678,
         680,
         5,
-        30,
+        31,
         0,
         0,
         679,
@@ -6335,13 +6335,13 @@ def serializedATN():
         682,
         683,
         5,
-        39,
+        40,
         0,
         0,
         683,
         684,
         5,
-        54,
+        55,
         0,
         0,
         684,
@@ -6353,7 +6353,7 @@ def serializedATN():
         685,
         686,
         5,
-        63,
+        64,
         0,
         0,
         686,
@@ -6365,7 +6365,7 @@ def serializedATN():
         687,
         688,
         5,
-        55,
+        56,
         0,
         0,
         688,
@@ -6383,13 +6383,13 @@ def serializedATN():
         690,
         691,
         5,
-        39,
+        40,
         0,
         0,
         691,
         692,
         5,
-        54,
+        55,
         0,
         0,
         692,
@@ -6401,7 +6401,7 @@ def serializedATN():
         693,
         698,
         5,
-        63,
+        64,
         0,
         0,
         694,
@@ -6413,13 +6413,13 @@ def serializedATN():
         695,
         696,
         5,
-        47,
+        48,
         0,
         0,
         696,
         697,
         5,
-        64,
+        65,
         0,
         0,
         697,
@@ -6449,7 +6449,7 @@ def serializedATN():
         700,
         701,
         5,
-        55,
+        56,
         0,
         0,
         701,
@@ -6461,7 +6461,7 @@ def serializedATN():
         702,
         703,
         5,
-        54,
+        55,
         0,
         0,
         703,
@@ -6473,7 +6473,7 @@ def serializedATN():
         704,
         705,
         5,
-        55,
+        56,
         0,
         0,
         705,
@@ -6491,7 +6491,7 @@ def serializedATN():
         707,
         709,
         5,
-        92,
+        93,
         0,
         0,
         708,
@@ -6527,7 +6527,7 @@ def serializedATN():
         712,
         714,
         5,
-        31,
+        32,
         0,
         0,
         713,
@@ -6599,7 +6599,7 @@ def serializedATN():
         721,
         722,
         5,
-        91,
+        92,
         0,
         0,
         722,
@@ -6617,7 +6617,7 @@ def serializedATN():
         724,
         725,
         5,
-        91,
+        92,
         0,
         0,
         725,
@@ -6635,7 +6635,7 @@ def serializedATN():
         727,
         729,
         5,
-        91,
+        92,
         0,
         0,
         728,
@@ -6671,7 +6671,7 @@ def serializedATN():
         732,
         733,
         5,
-        91,
+        92,
         0,
         0,
         733,
@@ -6719,7 +6719,7 @@ def serializedATN():
         737,
         738,
         5,
-        63,
+        64,
         0,
         0,
         738,
@@ -6767,7 +6767,7 @@ def serializedATN():
         744,
         746,
         5,
-        63,
+        64,
         0,
         0,
         745,
@@ -6797,7 +6797,7 @@ def serializedATN():
         748,
         749,
         5,
-        63,
+        64,
         0,
         0,
         749,
@@ -6845,7 +6845,7 @@ def serializedATN():
         755,
         757,
         5,
-        63,
+        64,
         0,
         0,
         756,
@@ -6875,7 +6875,7 @@ def serializedATN():
         759,
         760,
         5,
-        63,
+        64,
         0,
         0,
         760,
@@ -6923,7 +6923,7 @@ def serializedATN():
         766,
         768,
         5,
-        63,
+        64,
         0,
         0,
         767,
@@ -6947,19 +6947,19 @@ def serializedATN():
         769,
         774,
         5,
-        91,
+        92,
         0,
         0,
         770,
         771,
         5,
-        63,
+        64,
         0,
         0,
         771,
         773,
         5,
-        91,
+        92,
         0,
         0,
         772,
@@ -7001,7 +7001,7 @@ def serializedATN():
         777,
         779,
         5,
-        63,
+        64,
         0,
         0,
         778,
@@ -7031,7 +7031,7 @@ def serializedATN():
         781,
         782,
         5,
-        63,
+        64,
         0,
         0,
         782,
@@ -7079,7 +7079,7 @@ def serializedATN():
         788,
         790,
         5,
-        63,
+        64,
         0,
         0,
         789,
@@ -7109,7 +7109,7 @@ def serializedATN():
         792,
         793,
         5,
-        63,
+        64,
         0,
         0,
         793,
@@ -7157,7 +7157,7 @@ def serializedATN():
         799,
         801,
         5,
-        63,
+        64,
         0,
         0,
         800,
@@ -7314,6 +7314,7 @@ class qasm3Parser(Parser):
         "'output'",
         "'const'",
         "'mutable'",
+        "'readonly'",
         "'qreg'",
         "'qubit'",
         "'creg'",
@@ -7403,6 +7404,7 @@ class qasm3Parser(Parser):
         "OUTPUT",
         "CONST",
         "MUTABLE",
+        "READONLY",
         "QREG",
         "QUBIT",
         "CREG",
@@ -7641,83 +7643,84 @@ class qasm3Parser(Parser):
     OUTPUT = 26
     CONST = 27
     MUTABLE = 28
-    QREG = 29
-    QUBIT = 30
-    CREG = 31
-    BOOL = 32
-    BIT = 33
-    INT = 34
-    UINT = 35
-    FLOAT = 36
-    ANGLE = 37
-    COMPLEX = 38
-    ARRAY = 39
-    DURATION = 40
-    STRETCH = 41
-    GPHASE = 42
-    INV = 43
-    POW = 44
-    CTRL = 45
-    NEGCTRL = 46
-    DIM = 47
-    DURATIONOF = 48
-    DELAY = 49
-    RESET = 50
-    MEASURE = 51
-    BARRIER = 52
-    BooleanLiteral = 53
-    LBRACKET = 54
-    RBRACKET = 55
-    LBRACE = 56
-    RBRACE = 57
-    LPAREN = 58
-    RPAREN = 59
-    COLON = 60
-    SEMICOLON = 61
-    DOT = 62
-    COMMA = 63
-    EQUALS = 64
-    ARROW = 65
-    PLUS = 66
-    DOUBLE_PLUS = 67
-    MINUS = 68
-    ASTERISK = 69
-    DOUBLE_ASTERISK = 70
-    SLASH = 71
-    PERCENT = 72
-    PIPE = 73
-    DOUBLE_PIPE = 74
-    AMPERSAND = 75
-    DOUBLE_AMPERSAND = 76
-    CARET = 77
-    AT = 78
-    TILDE = 79
-    EXCLAMATION_POINT = 80
-    EqualityOperator = 81
-    CompoundAssignmentOperator = 82
-    ComparisonOperator = 83
-    BitshiftOperator = 84
-    IMAG = 85
-    ImaginaryLiteral = 86
-    BinaryIntegerLiteral = 87
-    OctalIntegerLiteral = 88
-    DecimalIntegerLiteral = 89
-    HexIntegerLiteral = 90
-    Identifier = 91
-    HardwareQubit = 92
-    FloatLiteral = 93
-    TimingLiteral = 94
-    BitstringLiteral = 95
-    StringLiteral = 96
-    Whitespace = 97
-    Newline = 98
-    LineComment = 99
-    BlockComment = 100
-    VERSION_IDENTIFER_WHITESPACE = 101
-    VersionSpecifier = 102
-    EAT_INITIAL_SPACE = 103
-    EAT_LINE_END = 104
-    RemainingLineContent = 105
+    READONLY = 29
+    QREG = 30
+    QUBIT = 31
+    CREG = 32
+    BOOL = 33
+    BIT = 34
+    INT = 35
+    UINT = 36
+    FLOAT = 37
+    ANGLE = 38
+    COMPLEX = 39
+    ARRAY = 40
+    DURATION = 41
+    STRETCH = 42
+    GPHASE = 43
+    INV = 44
+    POW = 45
+    CTRL = 46
+    NEGCTRL = 47
+    DIM = 48
+    DURATIONOF = 49
+    DELAY = 50
+    RESET = 51
+    MEASURE = 52
+    BARRIER = 53
+    BooleanLiteral = 54
+    LBRACKET = 55
+    RBRACKET = 56
+    LBRACE = 57
+    RBRACE = 58
+    LPAREN = 59
+    RPAREN = 60
+    COLON = 61
+    SEMICOLON = 62
+    DOT = 63
+    COMMA = 64
+    EQUALS = 65
+    ARROW = 66
+    PLUS = 67
+    DOUBLE_PLUS = 68
+    MINUS = 69
+    ASTERISK = 70
+    DOUBLE_ASTERISK = 71
+    SLASH = 72
+    PERCENT = 73
+    PIPE = 74
+    DOUBLE_PIPE = 75
+    AMPERSAND = 76
+    DOUBLE_AMPERSAND = 77
+    CARET = 78
+    AT = 79
+    TILDE = 80
+    EXCLAMATION_POINT = 81
+    EqualityOperator = 82
+    CompoundAssignmentOperator = 83
+    ComparisonOperator = 84
+    BitshiftOperator = 85
+    IMAG = 86
+    ImaginaryLiteral = 87
+    BinaryIntegerLiteral = 88
+    OctalIntegerLiteral = 89
+    DecimalIntegerLiteral = 90
+    HexIntegerLiteral = 91
+    Identifier = 92
+    HardwareQubit = 93
+    FloatLiteral = 94
+    TimingLiteral = 95
+    BitstringLiteral = 96
+    StringLiteral = 97
+    Whitespace = 98
+    Newline = 99
+    LineComment = 100
+    BlockComment = 101
+    VERSION_IDENTIFER_WHITESPACE = 102
+    VersionSpecifier = 103
+    EAT_INITIAL_SPACE = 104
+    EAT_LINE_END = 105
+    RemainingLineContent = 106
 
     def __init__(self, input: TokenStream, output: TextIO = sys.stdout):
         super().__init__(input, output)
@@ -7780,8 +7783,8 @@ class qasm3Parser(Parser):
             self.state = 132
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            while (((_la) & ~0x3F) == 0 and ((1 << _la) & 378161630936555516) != 0) or (
-                ((_la - 68) & ~0x3F) == 0 and ((1 << (_la - 68)) & 268179457) != 0
+            while (((_la) & ~0x3F) == 0 and ((1 << _la) & 756323261610450940) != 0) or (
+                ((_la - 69) & ~0x3F) == 0 and ((1 << (_la - 69)) & 268179457) != 0
             ):
                 self.state = 129
                 self.statementOrScope()
@@ -8008,7 +8011,6 @@ class qasm3Parser(Parser):
                 25,
                 26,
                 27,
-                29,
                 30,
                 31,
                 32,
@@ -8026,17 +8028,17 @@ class qasm3Parser(Parser):
                 44,
                 45,
                 46,
-                48,
+                47,
                 49,
                 50,
                 51,
                 52,
                 53,
-                58,
-                68,
-                79,
+                54,
+                59,
+                69,
                 80,
-                86,
+                81,
                 87,
                 88,
                 89,
@@ -8046,6 +8048,7 @@ class qasm3Parser(Parser):
                 93,
                 94,
                 95,
+                96,
             ]:
                 self.enterOuterAlt(localctx, 2)
                 self.state = 145
@@ -8260,7 +8263,7 @@ class qasm3Parser(Parser):
             self.state = 183
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 105:
+            if _la == 106:
                 self.state = 182
                 self.match(qasm3Parser.RemainingLineContent)
 
@@ -8320,8 +8323,8 @@ class qasm3Parser(Parser):
             self.state = 189
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            while (((_la) & ~0x3F) == 0 and ((1 << _la) & 378161630936555516) != 0) or (
-                ((_la - 68) & ~0x3F) == 0 and ((1 << (_la - 68)) & 268179457) != 0
+            while (((_la) & ~0x3F) == 0 and ((1 << _la) & 756323261610450940) != 0) or (
+                ((_la - 69) & ~0x3F) == 0 and ((1 << (_la - 69)) & 268179457) != 0
             ):
                 self.state = 186
                 self.statementOrScope()
@@ -8448,7 +8451,6 @@ class qasm3Parser(Parser):
                 25,
                 26,
                 27,
-                29,
                 30,
                 31,
                 32,
@@ -8466,17 +8468,17 @@ class qasm3Parser(Parser):
                 44,
                 45,
                 46,
-                48,
+                47,
                 49,
                 50,
                 51,
                 52,
                 53,
-                58,
-                68,
-                79,
+                54,
+                59,
+                69,
                 80,
-                86,
+                81,
                 87,
                 88,
                 89,
@@ -8486,12 +8488,13 @@ class qasm3Parser(Parser):
                 93,
                 94,
                 95,
+                96,
             ]:
                 self.enterOuterAlt(localctx, 1)
                 self.state = 197
                 self.statement()
                 pass
-            elif token in [56]:
+            elif token in [57]:
                 self.enterOuterAlt(localctx, 2)
                 self.state = 198
                 self.scope()
@@ -8829,11 +8832,11 @@ class qasm3Parser(Parser):
             self.state = 228
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [56]:
+            if token in [57]:
                 self.state = 222
                 self.setExpression()
                 pass
-            elif token in [54]:
+            elif token in [55]:
                 self.state = 223
                 self.match(qasm3Parser.LBRACKET)
                 self.state = 224
@@ -8841,7 +8844,7 @@ class qasm3Parser(Parser):
                 self.state = 225
                 self.match(qasm3Parser.RBRACKET)
                 pass
-            elif token in [91]:
+            elif token in [92]:
                 self.state = 227
                 self.match(qasm3Parser.Identifier)
                 pass
@@ -8986,7 +8989,6 @@ class qasm3Parser(Parser):
             self._errHandler.sync(self)
             token = self._input.LA(1)
             if token in [
-                32,
                 33,
                 34,
                 35,
@@ -8996,13 +8998,13 @@ class qasm3Parser(Parser):
                 39,
                 40,
                 41,
-                48,
-                53,
-                58,
-                68,
-                79,
+                42,
+                49,
+                54,
+                59,
+                69,
                 80,
-                86,
+                81,
                 87,
                 88,
                 89,
@@ -9012,15 +9014,16 @@ class qasm3Parser(Parser):
                 93,
                 94,
                 95,
+                96,
             ]:
                 self.state = 242
                 self.expression(0)
                 pass
-            elif token in [51]:
+            elif token in [52]:
                 self.state = 243
                 self.measureExpression()
                 pass
-            elif token in [61]:
+            elif token in [62]:
                 pass
             else:
                 pass
@@ -9299,7 +9302,7 @@ class qasm3Parser(Parser):
             self.state = 277
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 91 or _la == 92:
+            if _la == 92 or _la == 93:
                 self.state = 276
                 self.gateOperandList()
 
@@ -9358,7 +9361,7 @@ class qasm3Parser(Parser):
             self.state = 283
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 54:
+            if _la == 55:
                 self.state = 282
                 self.designator()
 
@@ -9422,7 +9425,7 @@ class qasm3Parser(Parser):
             self.state = 290
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 91 or _la == 92:
+            if _la == 92 or _la == 93:
                 self.state = 289
                 self.gateOperandList()
 
@@ -9504,7 +9507,7 @@ class qasm3Parser(Parser):
                 self.state = 297
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                while ((_la) & ~0x3F) == 0 and ((1 << _la) & 131941395333120) != 0:
+                while ((_la) & ~0x3F) == 0 and ((1 << _la) & 263882790666240) != 0:
                     self.state = 294
                     self.gateModifier()
                     self.state = 299
@@ -9516,13 +9519,13 @@ class qasm3Parser(Parser):
                 self.state = 306
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 58:
+                if _la == 59:
                     self.state = 301
                     self.match(qasm3Parser.LPAREN)
                     self.state = 303
                     self._errHandler.sync(self)
                     _la = self._input.LA(1)
-                    if ((_la - 32) & ~0x3F) == 0 and ((1 << (_la - 32)) & -17592117255666689) != 0:
+                    if ((_la - 33) & ~0x3F) == 0 and ((1 << (_la - 33)) & -17592117255666689) != 0:
                         self.state = 302
                         self.expressionList()
 
@@ -9532,7 +9535,7 @@ class qasm3Parser(Parser):
                 self.state = 309
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 308
                     self.designator()
 
@@ -9547,7 +9550,7 @@ class qasm3Parser(Parser):
                 self.state = 317
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                while ((_la) & ~0x3F) == 0 and ((1 << _la) & 131941395333120) != 0:
+                while ((_la) & ~0x3F) == 0 and ((1 << _la) & 263882790666240) != 0:
                     self.state = 314
                     self.gateModifier()
                     self.state = 319
@@ -9559,13 +9562,13 @@ class qasm3Parser(Parser):
                 self.state = 326
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 58:
+                if _la == 59:
                     self.state = 321
                     self.match(qasm3Parser.LPAREN)
                     self.state = 323
                     self._errHandler.sync(self)
                     _la = self._input.LA(1)
-                    if ((_la - 32) & ~0x3F) == 0 and ((1 << (_la - 32)) & -17592117255666689) != 0:
+                    if ((_la - 33) & ~0x3F) == 0 and ((1 << (_la - 33)) & -17592117255666689) != 0:
                         self.state = 322
                         self.expressionList()
 
@@ -9575,14 +9578,14 @@ class qasm3Parser(Parser):
                 self.state = 329
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 328
                     self.designator()
 
                 self.state = 332
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 91 or _la == 92:
+                if _la == 92 or _la == 93:
                     self.state = 331
                     self.gateOperandList()
 
@@ -9646,7 +9649,7 @@ class qasm3Parser(Parser):
             self.state = 340
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 65:
+            if _la == 66:
                 self.state = 338
                 self.match(qasm3Parser.ARROW)
                 self.state = 339
@@ -9760,7 +9763,7 @@ class qasm3Parser(Parser):
             self.state = 350
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 91 or _la == 92:
+            if _la == 92 or _la == 93:
                 self.state = 349
                 self.gateOperandList()
 
@@ -9889,11 +9892,11 @@ class qasm3Parser(Parser):
             self.state = 362
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [32, 33, 34, 35, 36, 37, 38, 40, 41]:
+            if token in [33, 34, 35, 36, 37, 38, 39, 41, 42]:
                 self.state = 360
                 self.scalarType()
                 pass
-            elif token in [39]:
+            elif token in [40]:
                 self.state = 361
                 self.arrayType()
                 pass
@@ -9905,7 +9908,7 @@ class qasm3Parser(Parser):
             self.state = 367
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 64:
+            if _la == 65:
                 self.state = 365
                 self.match(qasm3Parser.EQUALS)
                 self.state = 366
@@ -10048,11 +10051,11 @@ class qasm3Parser(Parser):
             self.state = 381
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [32, 33, 34, 35, 36, 37, 38, 40, 41]:
+            if token in [33, 34, 35, 36, 37, 38, 39, 41, 42]:
                 self.state = 379
                 self.scalarType()
                 pass
-            elif token in [39]:
+            elif token in [40]:
                 self.state = 380
                 self.arrayType()
                 pass
@@ -10119,7 +10122,7 @@ class qasm3Parser(Parser):
             self.enterOuterAlt(localctx, 1)
             self.state = 386
             _la = self._input.LA(1)
-            if not (_la == 29 or _la == 31):
+            if not (_la == 30 or _la == 32):
                 self._errHandler.recoverInline(self)
             else:
                 self._errHandler.reportMatch(self)
@@ -10129,7 +10132,7 @@ class qasm3Parser(Parser):
             self.state = 389
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 54:
+            if _la == 55:
                 self.state = 388
                 self.designator()
 
@@ -10257,7 +10260,7 @@ class qasm3Parser(Parser):
             self.state = 401
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if ((_la) & ~0x3F) == 0 and ((1 << _la) & 3848156479488) != 0:
+            if ((_la) & ~0x3F) == 0 and ((1 << _la) & 7696447176704) != 0:
                 self.state = 400
                 self.argumentDefinitionList()
 
@@ -10266,7 +10269,7 @@ class qasm3Parser(Parser):
             self.state = 405
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 65:
+            if _la == 66:
                 self.state = 404
                 self.returnSignature()
 
@@ -10341,7 +10344,7 @@ class qasm3Parser(Parser):
             self.state = 413
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if ((_la) & ~0x3F) == 0 and ((1 << _la) & 3846545866752) != 0:
+            if ((_la) & ~0x3F) == 0 and ((1 << _la) & 7693225951232) != 0:
                 self.state = 412
                 self.externArgumentList()
 
@@ -10350,7 +10353,7 @@ class qasm3Parser(Parser):
             self.state = 417
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 65:
+            if _la == 66:
                 self.state = 416
                 self.returnSignature()
 
@@ -10425,13 +10428,13 @@ class qasm3Parser(Parser):
             self.state = 428
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 58:
+            if _la == 59:
                 self.state = 423
                 self.match(qasm3Parser.LPAREN)
                 self.state = 425
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 91:
+                if _la == 92:
                     self.state = 424
                     localctx.params = self.identifierList()
 
@@ -10505,7 +10508,7 @@ class qasm3Parser(Parser):
             self.state = 434
             localctx.op = self._input.LT(1)
             _la = self._input.LA(1)
-            if not (_la == 64 or _la == 82):
+            if not (_la == 65 or _la == 83):
                 localctx.op = self._errHandler.recoverInline(self)
             else:
                 self._errHandler.reportMatch(self)
@@ -10514,7 +10517,6 @@ class qasm3Parser(Parser):
             self._errHandler.sync(self)
             token = self._input.LA(1)
             if token in [
-                32,
                 33,
                 34,
                 35,
@@ -10524,13 +10526,13 @@ class qasm3Parser(Parser):
                 39,
                 40,
                 41,
-                48,
-                53,
-                58,
-                68,
-                79,
+                42,
+                49,
+                54,
+                59,
+                69,
                 80,
-                86,
+                81,
                 87,
                 88,
                 89,
@@ -10540,11 +10542,12 @@ class qasm3Parser(Parser):
                 93,
                 94,
                 95,
+                96,
             ]:
                 self.state = 435
                 self.expression(0)
                 pass
-            elif token in [51]:
+            elif token in [52]:
                 self.state = 436
                 self.measureExpression()
                 pass
@@ -10674,13 +10677,13 @@ class qasm3Parser(Parser):
             self.state = 451
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 58:
+            if _la == 59:
                 self.state = 446
                 self.match(qasm3Parser.LPAREN)
                 self.state = 448
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if ((_la) & ~0x3F) == 0 and ((1 << _la) & 3848156479488) != 0:
+                if ((_la) & ~0x3F) == 0 and ((1 << _la) & 7696447176704) != 0:
                     self.state = 447
                     self.argumentDefinitionList()
 
@@ -10692,7 +10695,7 @@ class qasm3Parser(Parser):
             self.state = 455
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 65:
+            if _la == 66:
                 self.state = 454
                 self.returnSignature()
 
@@ -11362,7 +11365,7 @@ class qasm3Parser(Parser):
                 self.state = 471
                 localctx.op = self._input.LT(1)
                 _la = self._input.LA(1)
-                if not (((_la - 68) & ~0x3F) == 0 and ((1 << (_la - 68)) & 6145) != 0):
+                if not (((_la - 69) & ~0x3F) == 0 and ((1 << (_la - 69)) & 6145) != 0):
                     localctx.op = self._errHandler.recoverInline(self)
                 else:
                     self._errHandler.reportMatch(self)
@@ -11378,11 +11381,11 @@ class qasm3Parser(Parser):
                 self.state = 475
                 self._errHandler.sync(self)
                 token = self._input.LA(1)
-                if token in [32, 33, 34, 35, 36, 37, 38, 40, 41]:
+                if token in [33, 34, 35, 36, 37, 38, 39, 41, 42]:
                     self.state = 473
                     self.scalarType()
                     pass
-                elif token in [39]:
+                elif token in [40]:
                     self.state = 474
                     self.arrayType()
                     pass
@@ -11422,7 +11425,7 @@ class qasm3Parser(Parser):
                 self.state = 489
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if ((_la - 32) & ~0x3F) == 0 and ((1 << (_la - 32)) & -17592117255666689) != 0:
+                if ((_la - 33) & ~0x3F) == 0 and ((1 << (_la - 33)) & -17592117255666689) != 0:
                     self.state = 488
                     self.expressionList()
 
@@ -11436,7 +11439,7 @@ class qasm3Parser(Parser):
                 _prevctx = localctx
                 self.state = 492
                 _la = self._input.LA(1)
-                if not (((_la - 53) & ~0x3F) == 0 and ((1 << (_la - 53)) & 8787503087617) != 0):
+                if not (((_la - 54) & ~0x3F) == 0 and ((1 << (_la - 54)) & 8787503087617) != 0):
                     self._errHandler.recoverInline(self)
                 else:
                     self._errHandler.reportMatch(self)
@@ -11484,7 +11487,7 @@ class qasm3Parser(Parser):
                         self.state = 499
                         localctx.op = self._input.LT(1)
                         _la = self._input.LA(1)
-                        if not (((_la - 69) & ~0x3F) == 0 and ((1 << (_la - 69)) & 13) != 0):
+                        if not (((_la - 70) & ~0x3F) == 0 and ((1 << (_la - 70)) & 13) != 0):
                             localctx.op = self._errHandler.recoverInline(self)
                         else:
                             self._errHandler.reportMatch(self)
@@ -11506,7 +11509,7 @@ class qasm3Parser(Parser):
                         self.state = 502
                         localctx.op = self._input.LT(1)
                         _la = self._input.LA(1)
-                        if not (_la == 66 or _la == 68):
+                        if not (_la == 67 or _la == 69):
                             localctx.op = self._errHandler.recoverInline(self)
                         else:
                             self._errHandler.reportMatch(self)
@@ -11717,7 +11720,7 @@ class qasm3Parser(Parser):
             self.state = 540
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            while _la == 67:
+            while _la == 68:
                 self.state = 536
                 self.match(qasm3Parser.DOUBLE_PLUS)
                 self.state = 537
@@ -11775,13 +11778,12 @@ class qasm3Parser(Parser):
             self.state = 546
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [56]:
+            if token in [57]:
                 self.enterOuterAlt(localctx, 1)
                 self.state = 543
                 self.arrayLiteral()
                 pass
             elif token in [
-                32,
                 33,
                 34,
                 35,
@@ -11791,13 +11793,13 @@ class qasm3Parser(Parser):
                 39,
                 40,
                 41,
-                48,
-                53,
-                58,
-                68,
-                79,
+                42,
+                49,
+                54,
+                59,
+                69,
                 80,
-                86,
+                81,
                 87,
                 88,
                 89,
@@ -11807,12 +11809,13 @@ class qasm3Parser(Parser):
                 93,
                 94,
                 95,
+                96,
             ]:
                 self.enterOuterAlt(localctx, 2)
                 self.state = 544
                 self.expression(0)
                 pass
-            elif token in [51]:
+            elif token in [52]:
                 self.enterOuterAlt(localctx, 3)
                 self.state = 545
                 self.measureExpression()
@@ -11922,7 +11925,7 @@ class qasm3Parser(Parser):
             self.state = 552
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if ((_la - 32) & ~0x3F) == 0 and ((1 << (_la - 32)) & -17592117255666689) != 0:
+            if ((_la - 33) & ~0x3F) == 0 and ((1 << (_la - 33)) & -17592117255666689) != 0:
                 self.state = 551
                 self.expression(0)
 
@@ -11931,14 +11934,14 @@ class qasm3Parser(Parser):
             self.state = 556
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if ((_la - 32) & ~0x3F) == 0 and ((1 << (_la - 32)) & -17592117255666689) != 0:
+            if ((_la - 33) & ~0x3F) == 0 and ((1 << (_la - 33)) & -17592117255666689) != 0:
                 self.state = 555
                 self.expression(0)
 
             self.state = 560
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 60:
+            if _la == 61:
                 self.state = 558
                 self.match(qasm3Parser.COLON)
                 self.state = 559
@@ -12021,7 +12024,7 @@ class qasm3Parser(Parser):
             self.state = 572
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 63:
+            if _la == 64:
                 self.state = 571
                 self.match(qasm3Parser.COMMA)
 
@@ -12096,7 +12099,6 @@ class qasm3Parser(Parser):
             self._errHandler.sync(self)
             token = self._input.LA(1)
             if token in [
-                32,
                 33,
                 34,
                 35,
@@ -12106,13 +12108,13 @@ class qasm3Parser(Parser):
                 39,
                 40,
                 41,
-                48,
-                53,
-                58,
-                68,
-                79,
+                42,
+                49,
+                54,
+                59,
+                69,
                 80,
-                86,
+                81,
                 87,
                 88,
                 89,
@@ -12122,11 +12124,12 @@ class qasm3Parser(Parser):
                 93,
                 94,
                 95,
+                96,
             ]:
                 self.state = 577
                 self.expression(0)
                 pass
-            elif token in [56]:
+            elif token in [57]:
                 self.state = 578
                 self.arrayLiteral()
                 pass
@@ -12144,7 +12147,6 @@ class qasm3Parser(Parser):
                     self._errHandler.sync(self)
                     token = self._input.LA(1)
                     if token in [
-                        32,
                         33,
                         34,
                         35,
@@ -12154,13 +12156,13 @@ class qasm3Parser(Parser):
                         39,
                         40,
                         41,
-                        48,
-                        53,
-                        58,
-                        68,
-                        79,
+                        42,
+                        49,
+                        54,
+                        59,
+                        69,
                         80,
-                        86,
+                        81,
                         87,
                         88,
                         89,
@@ -12170,11 +12172,12 @@ class qasm3Parser(Parser):
                         93,
                         94,
                         95,
+                        96,
                     ]:
                         self.state = 582
                         self.expression(0)
                         pass
-                    elif token in [56]:
+                    elif token in [57]:
                         self.state = 583
                         self.arrayLiteral()
                         pass
@@ -12188,7 +12191,7 @@ class qasm3Parser(Parser):
             self.state = 592
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 63:
+            if _la == 64:
                 self.state = 591
                 self.match(qasm3Parser.COMMA)
 
@@ -12265,12 +12268,11 @@ class qasm3Parser(Parser):
             self.state = 615
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [56]:
+            if token in [57]:
                 self.state = 597
                 self.setExpression()
                 pass
             elif token in [
-                32,
                 33,
                 34,
                 35,
@@ -12280,14 +12282,14 @@ class qasm3Parser(Parser):
                 39,
                 40,
                 41,
-                48,
-                53,
-                58,
-                60,
-                68,
-                79,
+                42,
+                49,
+                54,
+                59,
+                61,
+                69,
                 80,
-                86,
+                81,
                 87,
                 88,
                 89,
@@ -12297,6 +12299,7 @@ class qasm3Parser(Parser):
                 93,
                 94,
                 95,
+                96,
             ]:
                 self.state = 600
                 self._errHandler.sync(self)
@@ -12338,7 +12341,7 @@ class qasm3Parser(Parser):
                 self.state = 613
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 63:
+                if _la == 64:
                     self.state = 612
                     self.match(qasm3Parser.COMMA)
 
@@ -12401,7 +12404,7 @@ class qasm3Parser(Parser):
             self.state = 623
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            while _la == 54:
+            while _la == 55:
                 self.state = 620
                 self.indexOperator()
                 self.state = 625
@@ -12522,11 +12525,11 @@ class qasm3Parser(Parser):
             self.state = 642
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [43]:
+            if token in [44]:
                 self.state = 629
                 self.match(qasm3Parser.INV)
                 pass
-            elif token in [44]:
+            elif token in [45]:
                 self.state = 630
                 self.match(qasm3Parser.POW)
                 self.state = 631
@@ -12536,10 +12539,10 @@ class qasm3Parser(Parser):
                 self.state = 633
                 self.match(qasm3Parser.RPAREN)
                 pass
-            elif token in [45, 46]:
+            elif token in [46, 47]:
                 self.state = 635
                 _la = self._input.LA(1)
-                if not (_la == 45 or _la == 46):
+                if not (_la == 46 or _la == 47):
                     self._errHandler.recoverInline(self)
                 else:
                     self._errHandler.reportMatch(self)
@@ -12547,7 +12550,7 @@ class qasm3Parser(Parser):
                 self.state = 640
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 58:
+                if _la == 59:
                     self.state = 636
                     self.match(qasm3Parser.LPAREN)
                     self.state = 637
@@ -12641,89 +12644,89 @@ class qasm3Parser(Parser):
             self.state = 676
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [33]:
+            if token in [34]:
                 self.enterOuterAlt(localctx, 1)
                 self.state = 646
                 self.match(qasm3Parser.BIT)
                 self.state = 648
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 647
                     self.designator()
 
                 pass
-            elif token in [34]:
+            elif token in [35]:
                 self.enterOuterAlt(localctx, 2)
                 self.state = 650
                 self.match(qasm3Parser.INT)
                 self.state = 652
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 651
                     self.designator()
 
                 pass
-            elif token in [35]:
+            elif token in [36]:
                 self.enterOuterAlt(localctx, 3)
                 self.state = 654
                 self.match(qasm3Parser.UINT)
                 self.state = 656
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 655
                     self.designator()
 
                 pass
-            elif token in [36]:
+            elif token in [37]:
                 self.enterOuterAlt(localctx, 4)
                 self.state = 658
                 self.match(qasm3Parser.FLOAT)
                 self.state = 660
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 659
                     self.designator()
 
                 pass
-            elif token in [37]:
+            elif token in [38]:
                 self.enterOuterAlt(localctx, 5)
                 self.state = 662
                 self.match(qasm3Parser.ANGLE)
                 self.state = 664
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 663
                     self.designator()
 
                 pass
-            elif token in [32]:
+            elif token in [33]:
                 self.enterOuterAlt(localctx, 6)
                 self.state = 666
                 self.match(qasm3Parser.BOOL)
                 pass
-            elif token in [40]:
+            elif token in [41]:
                 self.enterOuterAlt(localctx, 7)
                 self.state = 667
                 self.match(qasm3Parser.DURATION)
                 pass
-            elif token in [41]:
+            elif token in [42]:
                 self.enterOuterAlt(localctx, 8)
                 self.state = 668
                 self.match(qasm3Parser.STRETCH)
                 pass
-            elif token in [38]:
+            elif token in [39]:
                 self.enterOuterAlt(localctx, 9)
                 self.state = 669
                 self.match(qasm3Parser.COMPLEX)
                 self.state = 674
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 670
                     self.match(qasm3Parser.LBRACKET)
                     self.state = 671
@@ -12785,7 +12788,7 @@ class qasm3Parser(Parser):
             self.state = 680
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 54:
+            if _la == 55:
                 self.state = 679
                 self.designator()
 
@@ -12887,6 +12890,9 @@ class qasm3Parser(Parser):
         def RBRACKET(self):
             return self.getToken(qasm3Parser.RBRACKET, 0)
 
+        def READONLY(self):
+            return self.getToken(qasm3Parser.READONLY, 0)
+
         def CONST(self):
             return self.getToken(qasm3Parser.CONST, 0)
 
@@ -12931,7 +12937,7 @@ class qasm3Parser(Parser):
             self.enterOuterAlt(localctx, 1)
             self.state = 689
             _la = self._input.LA(1)
-            if not (_la == 27 or _la == 28):
+            if not (((_la) & ~0x3F) == 0 and ((1 << _la) & 939524096) != 0):
                 self._errHandler.recoverInline(self)
             else:
                 self._errHandler.reportMatch(self)
@@ -12948,7 +12954,6 @@ class qasm3Parser(Parser):
             self._errHandler.sync(self)
             token = self._input.LA(1)
             if token in [
-                32,
                 33,
                 34,
                 35,
@@ -12958,13 +12963,13 @@ class qasm3Parser(Parser):
                 39,
                 40,
                 41,
-                48,
-                53,
-                58,
-                68,
-                79,
+                42,
+                49,
+                54,
+                59,
+                69,
                 80,
-                86,
+                81,
                 87,
                 88,
                 89,
@@ -12974,11 +12979,12 @@ class qasm3Parser(Parser):
                 93,
                 94,
                 95,
+                96,
             ]:
                 self.state = 694
                 self.expressionList()
                 pass
-            elif token in [47]:
+            elif token in [48]:
                 self.state = 695
                 self.match(qasm3Parser.DIM)
                 self.state = 696
@@ -13090,12 +13096,12 @@ class qasm3Parser(Parser):
             self.state = 708
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [91]:
+            if token in [92]:
                 self.enterOuterAlt(localctx, 1)
                 self.state = 706
                 self.indexedIdentifier()
                 pass
-            elif token in [92]:
+            elif token in [93]:
                 self.enterOuterAlt(localctx, 2)
                 self.state = 707
                 self.match(qasm3Parser.HardwareQubit)
@@ -13156,24 +13162,24 @@ class qasm3Parser(Parser):
             self.state = 716
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [32, 33, 34, 35, 36, 37, 38, 40, 41]:
+            if token in [33, 34, 35, 36, 37, 38, 39, 41, 42]:
                 self.enterOuterAlt(localctx, 1)
                 self.state = 710
                 self.scalarType()
                 pass
-            elif token in [27, 28]:
+            elif token in [27, 28, 29]:
                 self.enterOuterAlt(localctx, 2)
                 self.state = 711
                 self.arrayReferenceType()
                 pass
-            elif token in [31]:
+            elif token in [32]:
                 self.enterOuterAlt(localctx, 3)
                 self.state = 712
                 self.match(qasm3Parser.CREG)
                 self.state = 714
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 713
                     self.designator()
 
@@ -13228,7 +13234,7 @@ class qasm3Parser(Parser):
             self.enterOuterAlt(localctx, 1)
             self.state = 718
             _la = self._input.LA(1)
-            if not (_la == 91 or _la == 92):
+            if not (_la == 92 or _la == 93):
                 self._errHandler.recoverInline(self)
             else:
                 self._errHandler.reportMatch(self)
@@ -13295,25 +13301,25 @@ class qasm3Parser(Parser):
             self.state = 734
             self._errHandler.sync(self)
             token = self._input.LA(1)
-            if token in [32, 33, 34, 35, 36, 37, 38, 40, 41]:
+            if token in [33, 34, 35, 36, 37, 38, 39, 41, 42]:
                 self.enterOuterAlt(localctx, 1)
                 self.state = 720
                 self.scalarType()
                 self.state = 721
                 self.match(qasm3Parser.Identifier)
                 pass
-            elif token in [30]:
+            elif token in [31]:
                 self.enterOuterAlt(localctx, 2)
                 self.state = 723
                 self.qubitType()
                 self.state = 724
                 self.match(qasm3Parser.Identifier)
                 pass
-            elif token in [29, 31]:
+            elif token in [30, 32]:
                 self.enterOuterAlt(localctx, 3)
                 self.state = 726
                 _la = self._input.LA(1)
-                if not (_la == 29 or _la == 31):
+                if not (_la == 30 or _la == 32):
                     self._errHandler.recoverInline(self)
                 else:
                     self._errHandler.reportMatch(self)
@@ -13323,12 +13329,12 @@ class qasm3Parser(Parser):
                 self.state = 729
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if _la == 54:
+                if _la == 55:
                     self.state = 728
                     self.designator()
 
                 pass
-            elif token in [27, 28]:
+            elif token in [27, 28, 29]:
                 self.enterOuterAlt(localctx, 4)
                 self.state = 731
                 self.arrayReferenceType()
@@ -13407,7 +13413,7 @@ class qasm3Parser(Parser):
             self.state = 745
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 63:
+            if _la == 64:
                 self.state = 744
                 self.match(qasm3Parser.COMMA)
 
@@ -13480,7 +13486,7 @@ class qasm3Parser(Parser):
             self.state = 756
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 63:
+            if _la == 64:
                 self.state = 755
                 self.match(qasm3Parser.COMMA)
 
@@ -13553,7 +13559,7 @@ class qasm3Parser(Parser):
             self.state = 767
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 63:
+            if _la == 64:
                 self.state = 766
                 self.match(qasm3Parser.COMMA)
 
@@ -13626,7 +13632,7 @@ class qasm3Parser(Parser):
             self.state = 778
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 63:
+            if _la == 64:
                 self.state = 777
                 self.match(qasm3Parser.COMMA)
 
@@ -13699,7 +13705,7 @@ class qasm3Parser(Parser):
             self.state = 789
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 63:
+            if _la == 64:
                 self.state = 788
                 self.match(qasm3Parser.COMMA)
 
@@ -13772,7 +13778,7 @@ class qasm3Parser(Parser):
             self.state = 800
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            if _la == 63:
+            if _la == 64:
                 self.state = 799
                 self.match(qasm3Parser.COMMA)
 

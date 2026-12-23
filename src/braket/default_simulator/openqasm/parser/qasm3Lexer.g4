@@ -54,6 +54,7 @@ INPUT: 'input';
 OUTPUT: 'output';
 CONST: 'const';
 MUTABLE: 'mutable';
+READONLY: 'readonly';
 
 QREG: 'qreg';
 QUBIT: 'qubit';
