@@ -20,13 +20,21 @@ from ..parser.openqasm_ast import (
     QuantumGateModifier,
     QuantumPhase,
     QuantumStatement,
+    UnaryExpression,
+    UnaryOperator,
 )
 
 
 def invert_phase(phase: QuantumPhase) -> QuantumPhase:
     """Invert a quantum phase"""
     new_modifiers = [mod for mod in phase.modifiers if mod.modifier != GateModifierName.inv]
-    new_param = FloatLiteral(-phase.argument.value)
+    argument = phase.argument
+    # In a gate definition the phase may be an expression of the gate's parameters.
+    new_param = (
+        FloatLiteral(-argument.value)
+        if hasattr(argument, "value")
+        else UnaryExpression(UnaryOperator["-"], argument)
+    )
     return QuantumPhase(new_modifiers, new_param, phase.qubits)
 
 

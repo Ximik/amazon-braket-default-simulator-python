@@ -2964,6 +2964,31 @@ class TestUnifiedMCMClassicalVariables:
         # q[1] is flipped exactly when q[0] was measured as 1.
         assert {tuple(o["c"]) for o in result.outputs} == {(0, 0), (1, 1)}
 
+    @pytest.mark.parametrize(
+        "body, expected",
+        [
+            # The inverse cancels the phase: the control stays in |+>.
+            ("inv @ g(t) a; g(t) a;", "0"),
+            ("inv @ gphase(t); gphase(t);", "0"),
+            ("inv @ gphase(t / 2); gphase(t / 2);", "0"),
+        ],
+    )
+    def test_inverse_phase_of_gate_parameter(self, simulator, body, expected):
+        """The inverse of a global phase given by a gate parameter negates the parameter."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g(t) a {{ gphase(t); }}
+        gate k(t) a {{ {body} }}
+        qubit[2] q;
+        bit b;
+        h q[0];
+        ctrl @ k(pi / 2) q[0], q[1];
+        h q[0];
+        b = measure q[0];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
+
     def test_branched_measurement_into_range_destination(self, simulator):
         """A range destination writes one bit per measured qubit."""
         qasm = """
