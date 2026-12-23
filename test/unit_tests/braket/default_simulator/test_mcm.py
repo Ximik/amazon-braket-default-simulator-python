@@ -3066,6 +3066,37 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({"1": 10})
 
+    @pytest.mark.parametrize(
+        "statements, expected",
+        [
+            # The array element is read on each path after branching.
+            ("if (m) v[0] = 3; v[1] += 1;", {"[0, 1, 0]", "[3, 1, 0]"}),
+            # The index of the assigned element depends on the measurement.
+            ("v[int(m)] = 2;", {"[2, 0, 0]", "[0, 2, 0]"}),
+            ("v[1] += 1; v[int(m)] += 2;", {"[2, 1, 0]", "[0, 3, 0]"}),
+            # The index is computed by a subroutine on each path.
+            ("v[f(int(m))] += 1;", {"[0, 0, 1]", "[0, 1, 0]"}),
+            # Assigning one element keeps the others path-dependent.
+            ("v[0] = m; v[1] = 1; v[2] = v[0];", {"[0, 1, 0]", "[1, 1, 1]"}),
+        ],
+    )
+    def test_branched_assignment_to_array_element(self, simulator, statements, expected):
+        """An assignment to an array element after branching reads and writes the element of
+        each path, at the index of that path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        def f(int i) -> int {{ return 2 - i; }}
+        qubit q;
+        array[uint[4], 3] v = {{0, 0, 0}};
+        output array[uint[4], 3] out;
+        h q;
+        bit m = measure q;
+        {statements}
+        out = v;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {str(o["out"]) for o in result.outputs} == expected
+
     def test_branched_measurement_into_range_destination(self, simulator):
         """A range destination writes one bit per measured qubit."""
         qasm = """

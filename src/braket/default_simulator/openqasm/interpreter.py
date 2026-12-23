@@ -861,14 +861,32 @@ class Interpreter:
     def _(self, node: ClassicalAssignment) -> None:
         with self._expression_scope():
             node = copy(node)
+            node.lvalue = self._prepare_reference(node.lvalue, later=[node.rvalue])
             node.rvalue = self._prepare_expression(node.rvalue)
             self._assign_classical(node)
 
+    @staticmethod
+    def _assignment_inputs(node: ClassicalAssignment) -> list:
+        """The expressions an assignment reads: the rvalue, the indices of the lvalue and, in a
+        compound assignment, the lvalue."""
+        if node.op != getattr(AssignmentOperator, "="):
+            return [node.rvalue, node.lvalue]
+        if isinstance(node.lvalue, IndexedIdentifier):
+            return [node.rvalue, node.lvalue.indices]
+        return [node.rvalue]
+
+    @staticmethod
+    def _assignment_dependencies(node: ClassicalAssignment) -> list:
+        """The expressions the value of the assigned variable depends on after the assignment:
+        its inputs and, when only an element is assigned, the rest of the variable."""
+        if isinstance(node.lvalue, IndexedIdentifier):
+            return [node.rvalue, node.lvalue]
+        return Interpreter._assignment_inputs(node)
+
     def _assign_classical(self, node: ClassicalAssignment) -> None:
-        if self.context.supports_midcircuit_measurement and self.context.is_mcm_dependent(
-            node.rvalue
-        ):
-            for _ in self.context.iter_classical_scopes(node.rvalue):
+        inputs = self._assignment_inputs(node)
+        if self.context.supports_midcircuit_measurement and self.context.is_mcm_dependent(inputs):
+            for _ in self.context.iter_classical_scopes(inputs):
                 self._execute_classical_assignment(deepcopy(node))
         else:
             self._execute_classical_assignment(node)
@@ -880,9 +898,9 @@ class Interpreter:
         if (
             self.context.supports_midcircuit_measurement
             and not self.context.active_paths
-            and self.context.is_mcm_dependent(node.rvalue)
+            and self.context.is_mcm_dependent(self._assignment_inputs(node))
         ):
-            self.context.track_mcm_dependency(lvalue_name, node.rvalue)
+            self.context.track_mcm_dependency(lvalue_name, self._assignment_dependencies(node))
             return
         rvalue = self.visit(
             node.rvalue
@@ -899,7 +917,7 @@ class Interpreter:
         elif not isinstance(rvalue, SymbolLiteral):
             rvalue = cast_to(self.context.get_type(lvalue.name), rvalue)
         self.context.update_value(lvalue, rvalue)
-        self.context.track_mcm_dependency(lvalue_name, node.rvalue)
+        self.context.track_mcm_dependency(lvalue_name, self._assignment_dependencies(node))
 
     @visit.register
     def _(self, node: BitstringLiteral) -> ArrayLiteral:

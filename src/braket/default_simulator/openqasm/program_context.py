@@ -1596,6 +1596,9 @@ class ProgramContext(AbstractProgramContext):
         if framed_var is None or self._bound_in_inner_scope(name):
             return super().get_value_by_identifier(identifier)
 
+        if isinstance(identifier, IndexedIdentifier):
+            type_width = get_type_width(self.get_type(name))
+            return get_elements(framed_var.value, flatten_indices(identifier.indices), type_width)
         return framed_var.value
 
     def is_builtin_gate(self, name: str) -> bool:
