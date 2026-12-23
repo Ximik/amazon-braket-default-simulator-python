@@ -1123,3 +1123,10 @@ class SymbolLiteral(Expression):
     """
 
     value: Expr
+
+
+@dataclass
+class AngleLiteral(SymbolLiteral):
+    """
+    The value of an angle, kept exact and modulo 2π. Arithmetic on angles wraps around.
+    """

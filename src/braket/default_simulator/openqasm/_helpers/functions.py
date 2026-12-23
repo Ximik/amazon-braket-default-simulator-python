@@ -15,7 +15,10 @@
 Evaluating expressions
 """
 
+import sympy
+
 from ..parser.openqasm_ast import (
+    AngleLiteral,
     ArrayLiteral,
     AssignmentOperator,
     BinaryOperator,
@@ -198,13 +201,35 @@ builtin_functions = {
 
 def resolve_type_hierarchy(x: LiteralType, y: LiteralType) -> type[LiteralType]:
     """Determine output type of expression, for example: 1 + 1.0 == 2.0"""
-    return max(type(x), type(y), key=type_hierarchy.index)
+    return max(
+        SymbolLiteral if isinstance(x, SymbolLiteral) else type(x),
+        SymbolLiteral if isinstance(y, SymbolLiteral) else type(y),
+        key=type_hierarchy.index,
+    )
+
+
+def _wraps_as_angle(lhs: LiteralType, rhs: LiteralType, op: BinaryOperator) -> bool:
+    """Whether the result is an angle, taken modulo 2π: a sum or difference with an angle, and an
+    angle multiplied by or divided by a number. The ratio of two angles is a number."""
+    left, right = isinstance(lhs, AngleLiteral), isinstance(rhs, AngleLiteral)
+    if op in (getattr(BinaryOperator, "+"), getattr(BinaryOperator, "-")):
+        return left or right
+    if op == getattr(BinaryOperator, "*"):
+        return left != right
+    if op == getattr(BinaryOperator, "/"):
+        return left and not right
+    return False
 
 
 def evaluate_binary_expression(
     lhs: LiteralType, rhs: LiteralType, op: BinaryOperator
 ) -> LiteralType:
     """Evaluate a binary expression between two literals"""
+    if _wraps_as_angle(lhs, rhs, op):
+        result = evaluate_binary_expression(
+            *(SymbolLiteral(x.value) if isinstance(x, AngleLiteral) else x for x in (lhs, rhs)), op
+        )
+        return AngleLiteral(sympy.sympify(result.value) % (2 * sympy.pi))
     result_type = resolve_type_hierarchy(lhs, rhs)
     if result_type is SymbolLiteral:
         # sympy does not take Python bools, as a bit is stored: `b * π`.
@@ -219,7 +244,9 @@ def evaluate_binary_expression(
 
 def evaluate_unary_expression(expression: LiteralType, op: BinaryOperator) -> LiteralType:
     """Evaluate a unary expression on a literal"""
-    expression_type = type(expression)
+    if isinstance(expression, AngleLiteral) and op == getattr(UnaryOperator, "-"):
+        return AngleLiteral(-expression.value % (2 * sympy.pi))
+    expression_type = SymbolLiteral if isinstance(expression, SymbolLiteral) else type(expression)
     func = operator_maps[expression_type].get(op)
     if not func:
         raise TypeError(f"Invalid operator {op.name} for {expression_type.__name__}")

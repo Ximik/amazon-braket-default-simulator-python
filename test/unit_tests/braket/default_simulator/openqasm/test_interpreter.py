@@ -11,6 +11,7 @@
 # ANY KIND, either express or implied. See the License for the specific
 # language governing permissions and limitations under the License.
 
+import math
 import re
 from pathlib import Path
 from typing import NamedTuple
@@ -56,6 +57,7 @@ from braket.default_simulator.openqasm.interpreter import Interpreter, VerbatimB
 from braket.default_simulator.openqasm.parser import openqasm_parser
 from braket.default_simulator.openqasm.parser.openqasm_ast import (
     AliasStatement,
+    AngleLiteral,
     AngleType,
     ArrayLiteral,
     ArrayType,
@@ -254,8 +256,44 @@ def test_angle_declaration():
     assert context.get_type("neg") == AngleType(None)
 
     assert context.get_value("uninitialized") is None
-    assert context.get_value("pos") == SymbolLiteral(1.5 * sympy.pi)
-    assert context.get_value("neg") == SymbolLiteral(1.5 * sympy.pi)
+    assert context.get_value("pos") == AngleLiteral(1.5 * sympy.pi)
+    assert context.get_value("neg") == AngleLiteral(1.5 * sympy.pi)
+
+
+def test_angle_arithmetic_wraps():
+    """Angles are values modulo 2π: sums, differences, negations and multiples of angles wrap,
+    in expressions and in assignments of exact values. The ratio of two angles is a number, and
+    exact values that are not angles do not wrap."""
+    qasm = """
+    angle a = 3 * π / 2;
+    angle c = π / 3;
+    angle e;
+    bool less = a + a < angle(4.0);
+    float sum = float(a + a);
+    float difference = float(c - a);
+    float negation = float(-c);
+    float multiple = float(a * 3);
+    float left_multiple = float(3 * a);
+    float quotient = float(a / 3);
+    float ratio = a / c;
+    float not_angle = π + π;
+    e = 7 * π;
+    """
+    context = Interpreter().run(qasm)
+
+    assert context.get_value("less") == BooleanLiteral(True)
+    for name, value in [
+        ("sum", math.pi),
+        ("difference", 5 * math.pi / 6),
+        ("negation", 5 * math.pi / 3),
+        ("multiple", math.pi / 2),
+        ("left_multiple", math.pi / 2),
+        ("quotient", math.pi / 2),
+        ("ratio", 4.5),
+        ("not_angle", 2 * math.pi),
+    ]:
+        assert math.isclose(float(context.get_value(name).value), value), name
+    assert context.get_value("e") == AngleLiteral(sympy.pi)
 
 
 def test_int_to_bit_cast():

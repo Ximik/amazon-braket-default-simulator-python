@@ -1001,7 +1001,10 @@ class Interpreter:
                 rvalue = FloatLiteral(float(rvalue.value))
         if isinstance(lvalue, IndexedIdentifier):
             lvalue.indices = self.visit(lvalue.indices)
-        elif not isinstance(rvalue, SymbolLiteral):
+        elif not isinstance(rvalue, SymbolLiteral) or isinstance(
+            self.context.get_type(lvalue.name), AngleType
+        ):
+            # An angle is kept modulo 2π, also when the assigned value is exact.
             rvalue = cast_to(self.context.get_type(lvalue.name), rvalue)
         self.context.update_value(lvalue, rvalue)
         self.context.track_mcm_dependency(lvalue_name, self._assignment_dependencies(node))
