@@ -1578,7 +1578,7 @@ def test_missing_input():
             f"{type(instruction).__name__}({getattr(instruction, '_angle', None)}) "
             f"{', '.join(map(str, instruction._targets))}"
         )
-    assert circuit.instructions == [RotX([0], 2.0 * Symbol("in_int"))]
+    assert circuit.instructions == [RotX([0], sympy.Mod(2.0 * Symbol("in_int"), 2 * sympy.pi))]
 
 
 @pytest.mark.parametrize("bad_index", ("[0:1][0][0]", "[0][0][1]", "[0, 1][0]", "[0:1, 1][0]"))
@@ -2300,25 +2300,25 @@ def test_builtin_functions_symbolic():
         rx(sqrt(x)) $0;
         rx(tan(x)) $0;
         """
+    x, y = Symbol("x"), Symbol("y")
+    angles = [
+        x,
+        sympy.acos(x),
+        sympy.asin(x),
+        sympy.atan(x),
+        sympy.ceiling(x),
+        sympy.cos(x),
+        sympy.exp(x),
+        sympy.floor(x),
+        sympy.log(x),
+        x % y,
+        sympy.sin(x),
+        sympy.sqrt(x),
+        sympy.tan(x),
+    ]
     circuit = Interpreter().build_circuit(qasm)
-    assert circuit == Circuit(
-        [
-            RotX((0,), Symbol("x")),
-            RotX((0,), sympy.acos(Symbol("x"))),
-            RotX((0,), sympy.asin(Symbol("x"))),
-            RotX((0,), sympy.atan(Symbol("x"))),
-            RotX((0,), sympy.ceiling(Symbol("x"))),
-            RotX((0,), sympy.cos(Symbol("x"))),
-            RotX((0,), sympy.exp(Symbol("x"))),
-            RotX((0,), sympy.floor(Symbol("x"))),
-            RotX((0,), sympy.log(Symbol("x"))),
-            RotX((0,), Symbol("x") % Symbol("y")),
-            RotX((0,), sympy.sin(Symbol("x"))),
-            # sympy evalf changes sqrt to power in handle_parameter_value
-            RotX((0,), Symbol("x") ** 0.5),
-            RotX((0,), sympy.tan(Symbol("x"))),
-        ]
-    )
+    # A gate parameter is an angle, so the gate sees its argument modulo 2π.
+    assert circuit == Circuit([RotX((0,), sympy.Mod(angle, 2 * sympy.pi)) for angle in angles])
     with_inputs = Interpreter().build_circuit(qasm, inputs={"x": 1, "y": 2})
     simulation = StateVectorSimulation(1, 1, 1)
     simulation.evolve(with_inputs.instructions)

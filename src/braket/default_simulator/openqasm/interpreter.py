@@ -151,6 +151,11 @@ _EVALUABLE = (
 _MAX_LOOP_ITERATIONS = 1_000
 
 
+# Positions of the parameters of Braket's classical-control gates that are feedback keys, not
+# angles.
+_INTEGER_GATE_PARAMS = {"measure_ff": (0,), "cc_prx": (2,)}
+
+
 class Interpreter:
     """
     The interpreter is responsible for visiting the AST of an OpenQASM program, as created
@@ -693,6 +698,12 @@ class Interpreter:
                 self._apply_gate(node, arguments, modifiers, indexed_qubits)
             return
 
+        # The parameters of a gate are angles, so a gate sees its arguments modulo 2π.
+        integer_params = _INTEGER_GATE_PARAMS.get(gate_name, ())
+        arguments = [
+            cast_to(AngleType(), a) if is_literal(a) and i not in integer_params else a
+            for i, a in enumerate(arguments)
+        ]
         if self.context.is_builtin_gate(gate_name):
             self.handle_builtin_gate(
                 gate_name,
@@ -730,10 +741,7 @@ class Interpreter:
                 for qubit_called, qubit_defined in zip(gate_qubits, gate_def.qubits):
                     self.context.declare_qubit_alias(qubit_defined.name, qubit_called)
 
-                # A parameter is an angle, so the body sees its argument modulo 2π.
                 for param_called, param_defined in zip(arguments, gate_def.arguments):
-                    if is_literal(param_called):
-                        param_called = cast_to(AngleType(), param_called)
                     self.context.declare_variable(param_defined.name, FloatLiteral, param_called)
 
                 for statement in deepcopy(modified_gate_body):
@@ -787,7 +795,7 @@ class Interpreter:
                 self._visit_quantum_phase(deepcopy(node))
 
     def _visit_quantum_phase(self, node: QuantumPhase) -> None:
-        node.argument = self.visit(node.argument)
+        node.argument = cast_to(AngleType(), self.visit(node.argument))
         node.modifiers = self.visit(node.modifiers)
         node = fold_phase_modifiers(node)
         if not is_controlled(node):

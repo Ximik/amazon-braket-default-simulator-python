@@ -3386,6 +3386,29 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({"0": 10})
 
+    @pytest.mark.parametrize(
+        "application",
+        [
+            "ctrl @ rx(2 * pi) q[0], q[1];",
+            "ctrl @ U(2 * pi, 0, 0) q[0], q[1];",
+            "ctrl @ pow(0.5) @ gphase(2 * pi) q[0];",
+        ],
+    )
+    def test_builtin_gate_parameter_is_an_angle(self, simulator, application):
+        """A built-in gate also sees its arguments modulo 2π: with 2π it is the identity, not
+        -1, which a control would turn into a relative phase."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        bit b;
+        h q[0];
+        {application}
+        h q[0];
+        b = measure q[0];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"0": 10})
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """
