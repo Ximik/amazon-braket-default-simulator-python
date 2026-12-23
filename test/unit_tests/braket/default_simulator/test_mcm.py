@@ -3698,6 +3698,26 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=400)
         assert {tuple(o["out"]) for o in result.outputs} == {(0, 1), (1, 1)}
 
+    def test_float_cast_to_widthless_integer_is_truncated(self, simulator):
+        """int(f) and uint(f) discard the fractional part (types.rst §Casting from float)."""
+        qasm = """
+        OPENQASM 3.0;
+        float x = 0.25;
+        array[int, 4] arr = {1, 2, 3, 4};
+        output int a;
+        output int c;
+        output bool e;
+        output int n;
+        output uint u;
+        a = int(x * 10.0) * 2;
+        c = arr[int(x * 10.0)];
+        e = int(x * 10.0) == 2;
+        n = int(-x * 10.0);
+        u = uint(x * 10.0) * 2;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
+        assert result.outputs[0] == {"a": 4, "c": 3, "e": True, "n": -2, "u": 4}
+
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""
         qasm = """

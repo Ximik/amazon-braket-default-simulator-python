@@ -98,10 +98,11 @@ def _(into: IntType, variable: LiteralType) -> IntegerLiteral:
         if into.size is not None and variable.values[-1].value:
             value -= 2 ** len(variable.values)
     else:
-        value = variable.value
+        # As C99, a float loses its fractional part.
+        value = int(variable.value)
         if into.size is not None:
             limit = 2**into.size.value
-            value = int(value) % limit
+            value = value % limit
             if (value) >= limit / 2:
                 value -= limit
             if value != variable.value:
@@ -116,10 +117,10 @@ def _(into: UintType, variable: LiteralType) -> IntegerLiteral:
     """Cast to uint with overflow warnings. Bit registers can be cast to uint."""
     if isinstance(variable, ArrayLiteral):
         return IntegerLiteral(int(convert_bool_array_to_string(variable), base=2))
-    value = variable.value
+    value = int(variable.value)
     if into.size is not None:
         limit = 2**into.size.value
-        value = int(value) % limit
+        value = value % limit
         if value != variable.value:
             warnings.warn(
                 f"Unsigned integer overflow for value {variable.value} and size {into.size.value}."
