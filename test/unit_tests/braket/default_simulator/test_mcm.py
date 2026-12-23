@@ -3099,14 +3099,54 @@ class TestUnifiedMCMClassicalVariables:
         assert {str(o["out"]) for o in result.outputs} == expected
 
     @pytest.mark.parametrize(
+        "condition",
+        [
+            "a[0] == 1 && a[3] == 0",
+            "uint[4](a) == 1",
+            'int[4]("1110") == -2',
+            'bit[4](6) == "0110"',
+            'a << 1 == "0010"',
+            'a << 3 >> 1 == "0100"',
+            't[3:-2:0] == "11"',
+            't[3:-1:0] == "0101"',
+            't[0:1] == "10"',
+            '"0100" > "0011"',
+            "five[0] == 1 && five[1] == 0",
+            'minus_two[0:3] == "1110"',
+            "top == -8",
+            'measured == "0001" && uint[4](measured) == 1',
+        ],
+    )
+    def test_bit_order(self, simulator, condition):
+        """Bit i of a register is the bit of weight 2**i, the last character of its literal
+        written first; a cast between a register and an integer keeps the weights."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[4] q;
+        output bool r;
+        bit[4] a = "0001";
+        bit[4] t = "1010";
+        uint[4] five = 5;
+        int[4] minus_two = -2;
+        int[4] top = 0;
+        top[3] = 1;
+        x q[0];
+        bit[4] measured = measure q;
+        r = {condition};
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert {o["r"] for o in result.outputs} == {True}
+
+    @pytest.mark.parametrize(
         "statements, expected",
         [
-            ('bit[2] m = "01"; marks[{-1, 0}] = m;', {"100"}),
+            # A bit register is reported in the order of its indices, bit 0 first.
+            ('bit[2] m = "01"; marks[{-1, 0}] = m;', {"001"}),
             ("x q[1]; bit[2] m = measure q; marks[{-1, 0}] = m;", {"100"}),
             # Branched on the measurement of q[0], which lands in marks[2].
             ("h q[0]; x q[1]; bit[2] m = measure q; marks[{-1, 0}] = m;", {"100", "101"}),
             (
-                'h q[0]; bit[2] m = measure q; if (m[0]) marks[{1, 0}] = "01"; else marks[1] = 1;',
+                'h q[0]; bit[2] m = measure q; if (m[0]) marks[{1, 0}] = "10"; else marks[1] = 1;',
                 {"010", "100"},
             ),
         ],
@@ -3351,7 +3391,7 @@ class TestUnifiedMCMClassicalVariables:
         [
             ("r = coin(q[0]) == 1;", {"0 00", "1 10"}),
             ("x q[1]; r = true && bool(coin(q[0]));", {"0 01", "1 11"}),
-            ('r = both(q) == "01";', {"1 01"}),
+            ('r = both(q) == "10";', {"1 01"}),
         ],
     )
     def test_return_measurement(self, simulator, statements, expected):

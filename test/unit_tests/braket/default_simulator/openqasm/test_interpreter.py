@@ -98,7 +98,7 @@ def test_bit_declaration():
     assert context.get_value("single_initialized_bool") == BooleanLiteral(True)
     assert context.get_value("register_uninitialized") == ArrayLiteral([None, None])
     assert context.get_value("register_initialized") == ArrayLiteral(
-        [BooleanLiteral(False), BooleanLiteral(True)]
+        [BooleanLiteral(True), BooleanLiteral(False)]
     )
 
 
@@ -478,7 +478,7 @@ def test_indexed_expression():
     uint[4] one = 1; // 0001
     bit[4] fifteen_b = fifteen[:];
     bit[4] one_b = one[0:3]; // 0001
-    bit[3] trunc_b = one[0:-2]; // 000
+    bit[3] trunc_b = one[0:-2]; // 001
     int[5] neg_fifteen = -15; // 10001
     int[5] neg_one = -1; // 11111
     bit[5] neg_fifteen_b = neg_fifteen[0:4];  // 10001
@@ -564,7 +564,7 @@ def test_indexed_expression():
         BitstringLiteral(0b_1111, 4)
     )
     assert context.get_value("one_b") == convert_string_to_bool_array(BitstringLiteral(0b_0001, 4))
-    assert context.get_value("trunc_b") == convert_string_to_bool_array(BitstringLiteral(0b_000, 3))
+    assert context.get_value("trunc_b") == convert_string_to_bool_array(BitstringLiteral(0b_001, 3))
     assert context.get_value("neg_fifteen_b") == convert_string_to_bool_array(
         BitstringLiteral(0b_10001, 5)
     )
@@ -741,7 +741,7 @@ def test_indexed_identifier():
         ]
     )
     assert context.get_value("two") == ArrayLiteral(
-        [BooleanLiteral(False), BooleanLiteral(False), BooleanLiteral(True), BooleanLiteral(False)]
+        [BooleanLiteral(False), BooleanLiteral(True), BooleanLiteral(False), BooleanLiteral(False)]
     )
 
 
@@ -765,9 +765,10 @@ def test_update_bits_int():
     z[0] = 1;
     """
     context = Interpreter().run(qasm)
-    assert context.get_value("x") == IntegerLiteral(3)
-    assert context.get_value("y") == IntegerLiteral(-6)
-    assert context.get_value("z") == IntegerLiteral(10)
+    # Bit 0 is the least significant bit and bit 3 the sign of int[4].
+    assert context.get_value("x") == IntegerLiteral(-6)
+    assert context.get_value("y") == IntegerLiteral(3)
+    assert context.get_value("z") == IntegerLiteral(3)
 
 
 def test_update_bits_int_unsized():
@@ -1371,11 +1372,11 @@ for int[8] i in [0: 3] {
 }
 
 // add a to b, storing result in b
-majority cin, b[3], a[3];
-for int[8] i in [3: -1: 1] { majority a[i], b[i - 1], a[i - 1]; }
-cnot a[0], cout;
-for int[8] i in [1: 3] { unmaj a[i], b[i - 1], a[i - 1]; }
-unmaj cin, b[3], a[3];
+majority cin, b[0], a[0];
+for int[8] i in [0: 2] { majority a[i], b[i + 1], a[i + 1]; }
+cnot a[3], cout;
+for int[8] i in [2: -1: 0] { unmaj a[i], b[i + 1], a[i + 1]; }
+unmaj cin, b[0], a[0];
 
 // measure results
 //ans[0] = measure cout;
@@ -1384,7 +1385,8 @@ unmaj cin, b[3], a[3];
     circuit = Interpreter().build_circuit(qasm, {"a_in": 1, "b_in": 15})
     simulation = StateVectorSimulation(10, 1, 1)
     simulation.evolve(circuit.instructions)
-    assert simulation.probabilities[0b_0_0001_0000_1] == 1
+    # Qubits cin, a[0..3], b[0..3], cout: a = 1 stays, b = 1 + 15 = 0 with carry out.
+    assert simulation.probabilities[0b_0_1000_0000_1] == 1
 
 
 def test_assignment_operators():
@@ -1404,7 +1406,7 @@ def test_assignment_operators():
     """
     context = Interpreter().run(qasm)
     assert context.get_value("x") == IntegerLiteral(-4)
-    assert convert_bool_array_to_string(context.get_value("xs")) == "0011"
+    assert convert_bool_array_to_string(context.get_value("xs")) == "1100"
 
 
 def test_resolve_result_type():
@@ -1639,8 +1641,8 @@ def test_bad_bit_declaration():
     invalid_op = re.escape(
         "Invalid array to cast to bit register of size 4: "
         "ArrayLiteral(span=None, values=[BooleanLiteral(span=None, value=False), "
-        "BooleanLiteral(span=None, value=False), BooleanLiteral(span=None, value=False), "
-        "BooleanLiteral(span=None, value=True), BooleanLiteral(span=None, value=False)])."
+        "BooleanLiteral(span=None, value=True), BooleanLiteral(span=None, value=False), "
+        "BooleanLiteral(span=None, value=False), BooleanLiteral(span=None, value=False)])."
     )
     with pytest.raises(ValueError, match=invalid_op):
         Interpreter().run(qasm)

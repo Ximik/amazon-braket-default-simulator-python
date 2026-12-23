@@ -98,11 +98,12 @@ operator_maps = {
         getattr(BinaryOperator, "^"): lambda x, y: ArrayLiteral(
             [BooleanLiteral(xv.value ^ yv.value) for xv, yv in zip(x.values, y.values)]
         ),
+        # Element i is bit i, so a left shift moves bits to higher indices.
         getattr(BinaryOperator, "<<"): lambda x, y: ArrayLiteral(
-            x.values[y.value :] + [BooleanLiteral(False) for _ in range(y.value)]
+            [BooleanLiteral(False) for _ in range(y.value)] + x.values[: len(x.values) - y.value]
         ),
         getattr(BinaryOperator, ">>"): lambda x, y: ArrayLiteral(
-            [BooleanLiteral(False) for _ in range(y.value)] + x.values[: len(x.values) - y.value]
+            x.values[y.value :] + [BooleanLiteral(False) for _ in range(y.value)]
         ),
         getattr(UnaryOperator, "~"): lambda x: ArrayLiteral(
             [BooleanLiteral(not v.value) for v in x.values]

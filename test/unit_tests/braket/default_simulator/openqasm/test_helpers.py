@@ -52,9 +52,9 @@ def test_undefined_cast():
             ArrayLiteral(
                 [
                     BooleanLiteral(False),
+                    BooleanLiteral(True),
+                    BooleanLiteral(True),
                     BooleanLiteral(False),
-                    BooleanLiteral(True),
-                    BooleanLiteral(True),
                     BooleanLiteral(False),
                 ]
             ),
@@ -63,15 +63,16 @@ def test_undefined_cast():
             BitstringLiteral(0b110, 3),
             ArrayLiteral(
                 [
-                    BooleanLiteral(True),
-                    BooleanLiteral(True),
                     BooleanLiteral(False),
+                    BooleanLiteral(True),
+                    BooleanLiteral(True),
                 ]
             ),
         ),
     ),
 )
 def test_convert_string_to_bool_array(string, bool_array):
+    """Element i is bit i, so the last character of the string is element 0."""
     assert convert_string_to_bool_array(string) == bool_array
 
 

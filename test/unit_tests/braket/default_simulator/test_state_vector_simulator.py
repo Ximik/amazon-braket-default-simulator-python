@@ -383,11 +383,11 @@ def sv_adder():
     }
 
     // add a to b, storing result in b
-    majority cin, b[3], a[3];
-    for int[8] i in [3: -1: 1] { majority a[i], b[i - 1], a[i - 1]; }
-    cnot a[0], cout;
-    for int[8] i in [1: 3] { unmaj a[i], b[i - 1], a[i - 1]; }
-    unmaj cin, b[3], a[3];
+    majority cin, b[0], a[0];
+    for int[8] i in [0: 2] { majority a[i], b[i + 1], a[i + 1]; }
+    cnot a[3], cout;
+    for int[8] i in [2: -1: 0] { unmaj a[i], b[i + 1], a[i + 1]; }
+    unmaj cin, b[0], a[0];
 
     // todo: subtle bug when trying to get a result type for both at once
     #pragma braket result probability cout, b
@@ -454,8 +454,9 @@ def test_adder_analytic(sv_adder):
     simulator = StateVectorSimulator()
     inputs = {"a_in": 7, "b_in": 3}
     result = simulator.run(OpenQASMProgram(source=sv_adder, inputs=inputs))
+    # 7 + 3 = 0b1010, with b[0], the least significant bit, after cout.
     expected_probs = np.zeros(2**5)
-    expected_probs[10] = 1
+    expected_probs[0b0_0101] = 1
     probs = np.outer(result.resultTypes[1].value, result.resultTypes[2].value).flatten()
     assert np.allclose(probs, expected_probs)
 

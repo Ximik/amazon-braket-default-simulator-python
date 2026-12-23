@@ -89,9 +89,10 @@ def _(
 def _(into: IntType, variable: LiteralType) -> IntegerLiteral:
     """Cast to int with overflow warnings"""
     if isinstance(variable, ArrayLiteral):
-        value = int("".join("01"[x.value] for x in variable.values[1:]), base=2)
-        if variable.values[0].value:
-            value -= 2 ** (len(variable.values) - 1)
+        # Two's complement: the last element, the most significant bit, is the sign.
+        value = int(convert_bool_array_to_string(variable), base=2)
+        if variable.values[-1].value:
+            value -= 2 ** len(variable.values)
     else:
         value = variable.value
         if into.size is not None:
@@ -110,7 +111,7 @@ def _(into: IntType, variable: LiteralType) -> IntegerLiteral:
 def _(into: UintType, variable: LiteralType) -> IntegerLiteral:
     """Cast to uint with overflow warnings. Bit registers can be cast to uint."""
     if isinstance(variable, ArrayLiteral):
-        return IntegerLiteral(int("".join("01"[x.value] for x in variable.values), base=2))
+        return IntegerLiteral(int(convert_bool_array_to_string(variable), base=2))
     value = variable.value
     if into.size is not None:
         limit = 2**into.size.value
@@ -174,15 +175,19 @@ def is_literal(expression: Expression) -> bool:
 
 
 def convert_string_to_bool_array(bit_string: BitstringLiteral) -> ArrayLiteral:
-    """Convert BitstringLiteral to Boolean ArrayLiteral"""
+    """Convert BitstringLiteral to Boolean ArrayLiteral. Element ``i`` is bit ``i``, the bit of
+    weight ``2**i``, so the last character of the string is element 0."""
     return ArrayLiteral(
-        [BooleanLiteral(x == "1") for x in np.binary_repr(bit_string.value, bit_string.width)]
+        [
+            BooleanLiteral(x == "1")
+            for x in reversed(np.binary_repr(bit_string.value, bit_string.width))
+        ]
     )
 
 
 def convert_bool_array_to_string(bit_string: ArrayLiteral) -> str:
-    """Convert Boolean ArrayLiteral into a binary string"""
-    return "".join(("1" if x.value else "0") for x in bit_string.values)
+    """Convert Boolean ArrayLiteral into a binary string, most significant bit first"""
+    return "".join(("1" if x.value else "0") for x in reversed(bit_string.values))
 
 
 def is_none_like(value: Any) -> bool:

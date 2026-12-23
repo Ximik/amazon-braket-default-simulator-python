@@ -21,7 +21,6 @@ from ..parser.openqasm_ast import (
     ArrayType,
     BitstringLiteral,
     BitType,
-    BooleanLiteral,
     BoolType,
     ClassicalType,
     DiscreteSet,
@@ -40,11 +39,11 @@ def convert_range_def_to_slice(range_def: RangeDefinition) -> slice:
     """Convert AST node into Python slice object"""
     buffer = np.sign(range_def.step.value) if range_def.step is not None else 1
     start = range_def.start.value if range_def.start is not None else None
-    stop = (
-        range_def.end.value + buffer
-        if not (range_def.end is None or range_def.end.value == -1)
-        else None
-    )
+    # The end is inclusive. Past the last element going up, or the first going down, there is
+    # no position a Python stop could name: -1 or 0 would count from the end.
+    stop = range_def.end.value + buffer if range_def.end is not None else None
+    if stop == (0 if buffer > 0 else -1):
+        stop = None
     step = range_def.step.value if range_def.step is not None else None
     return slice(start, stop, step)
 
@@ -97,9 +96,8 @@ def _(value: IntegerLiteral, index: IndexElement, type_width: IntegerLiteral) ->
     """Get elements of an integer's boolean representation, given an index"""
     if type_width is None:
         raise TypeError("Cannot perform bit operations on an unsized integer")
-    binary_rep = ArrayLiteral(
-        [BooleanLiteral(x == "1") for x in np.binary_repr(value.value, type_width.value)]
-    )
+    width = type_width.value
+    binary_rep = convert_string_to_bool_array(BitstringLiteral(value.value % 2**width, width))
     return get_elements(binary_rep, index)
 
 
@@ -207,14 +205,8 @@ def _(
         return value
     if var_type.size is None:
         raise TypeError("Cannot perform bit operations on an unsized integer")
-    if isinstance(var_type, UintType):
-        bool_array = convert_string_to_bool_array(
-            BitstringLiteral(current_value.value, var_type.size.value)
-        )
-    else:  # IntType
-        sign_bit = BooleanLiteral(current_value.value < 0)
-        magnitude_bits = convert_string_to_bool_array(
-            BitstringLiteral(np.abs(current_value.value), var_type.size.value - 1)
-        )
-        bool_array = ArrayLiteral([sign_bit, *magnitude_bits.values])
+    width = var_type.size.value
+    bool_array = convert_string_to_bool_array(
+        BitstringLiteral(current_value.value % 2**width, width)
+    )
     return cast_to(var_type, update_value(bool_array, value, update_indices, var_type))
