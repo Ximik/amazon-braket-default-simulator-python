@@ -3070,6 +3070,45 @@ class TestUnifiedMCMClassicalVariables:
         assert {str(o["out"]) for o in result.outputs} == expected
 
     @pytest.mark.parametrize(
+        "condition",
+        [
+            "a[0] == 0 && a[3] == 1",
+            "uint[4](a) == 1",
+            'int[4]("1110") == -2',
+            'bit[4](6) == "0110"',
+            'a << 1 == "0010"',
+            'a << 3 >> 1 == "0100"',
+            't[3:-2:0] == "00"',
+            't[3:-1:0] == "0101"',
+            't[0:1] == "10"',
+            '"0100" > "0011"',
+            "five[0] == 0 && five[1] == 1",
+            'minus_two[0:3] == "1110"',
+            "minus_one == -2",
+            'measured == "1000" && uint[4](measured) == 8',
+        ],
+    )
+    def test_bits(self, simulator, condition):
+        """Bit 0 of a register is the first character of its literal and the most significant bit;
+        a cast between a register and an integer keeps the weights."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[4] q;
+        output bool r;
+        bit[4] a = "0001";
+        bit[4] t = "1010";
+        uint[4] five = 5;
+        int[4] minus_two = -2;
+        int[4] minus_one = -1;
+        minus_one[3] = 0;
+        x q[0];
+        bit[4] measured = measure q;
+        r = {condition};
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert {o["r"] for o in result.outputs} == {True}
+
+    @pytest.mark.parametrize(
         "statements, expected",
         [
             ('bit[2] m = "01"; marks[{-1, 0}] = m;', {"100"}),
