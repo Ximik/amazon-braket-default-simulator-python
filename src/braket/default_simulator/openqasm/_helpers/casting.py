@@ -89,9 +89,11 @@ def _(
 def _(into: IntType, variable: LiteralType) -> IntegerLiteral:
     """Cast to int with overflow warnings"""
     if isinstance(variable, ArrayLiteral):
-        value = int("".join("01"[x.value] for x in variable.values[1:]), base=2)
-        if variable.values[0].value:
-            value -= 2 ** (len(variable.values) - 1)
+        # Two's complement in the width of the target: the first element, the most significant
+        # bit, is the sign only for int[n] of the register's own width. Wider, it is a value bit.
+        value = int("".join("01"[x.value] for x in variable.values), base=2)
+        if into.size is not None and variable.values[0].value:
+            value -= 2 ** len(variable.values)
     else:
         value = variable.value
         if into.size is not None:
