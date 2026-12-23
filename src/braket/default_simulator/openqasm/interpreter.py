@@ -121,6 +121,7 @@ from .program_context import (
     ProgramContext,
     _BreakSignal,
     _ContinueSignal,
+    _ReturnSignal,
 )
 
 _EVALUABLE = (
@@ -139,6 +140,10 @@ _EVALUABLE = (
 
 
 _MAX_LOOP_ITERATIONS = 1_000
+
+_MCM_RETURN_UNSUPPORTED = (
+    "'return' inside control flow that depends on a mid-circuit measurement is not supported"
+)
 
 
 class Interpreter:
@@ -784,10 +789,13 @@ class Interpreter:
                 except NameError:
                     raise TypeError("Branching condition not supported.")
             for branch in self.context.evaluate_condition(condition):
-                if branch:
-                    self.visit(node.if_block)
-                elif node.else_block:
-                    self.visit(node.else_block)
+                try:
+                    if branch:
+                        self.visit(node.if_block)
+                    elif node.else_block:
+                        self.visit(node.else_block)
+                except _ReturnSignal:
+                    raise NotImplementedError(_MCM_RETURN_UNSUPPORTED) from None
         else:
             condition = cast_to(BooleanLiteral, self.visit(node.condition))
             if condition.value:
@@ -822,6 +830,8 @@ class Interpreter:
                 except _ContinueSignal:
                     self.context.handle_loop_continue()
                     continue
+                except _ReturnSignal:
+                    raise NotImplementedError(_MCM_RETURN_UNSUPPORTED) from None
         else:
             index = self.visit(node.set_declaration)
             index_values = (
@@ -918,6 +928,8 @@ class Interpreter:
                 if refresh_condition is not None:
                     refresh_condition()
                 continue
+            except _ReturnSignal:
+                raise NotImplementedError(_MCM_RETURN_UNSUPPORTED) from None
 
     @visit.register
     def _(self, node: BreakStatement) -> None:
@@ -1012,14 +1024,11 @@ class Interpreter:
                     qubit_name = get_identifier_name(arg_defined.name)
                     self.context.declare_qubit_alias(qubit_name, arg_passed)
 
-            for statement in deepcopy(function_def.body):
-                if isinstance(statement, ReturnStatement):
-                    if statement.expression is not None:
-                        with self._expression_scope():
-                            expression = self._prepare_expression(statement.expression)
-                            returned_values = self._expression_values(expression)
-                    break
-                self.visit(statement)
+            try:
+                for statement in deepcopy(function_def.body):
+                    self.visit(statement)
+            except _ReturnSignal as signal:
+                returned_values = signal.values
 
             for arg_passed, arg_defined in zip(argument_nodes, function_def.arguments):
                 if isinstance(arg_defined, ClassicalArgument) and isinstance(
@@ -1192,9 +1201,14 @@ class Interpreter:
         )
 
     @visit.register
-    def _(self, node: ReturnStatement) -> QASMNode | None:
+    def _(self, node: ReturnStatement) -> None:
         self._uses_advanced_language_features = True
-        return self.visit(node.expression)
+        values = []
+        if node.expression is not None:
+            with self._expression_scope():
+                expression = self._prepare_expression(node.expression)
+                values = self._expression_values(expression)
+        raise _ReturnSignal(values)
 
     @visit.register
     def _(self, node: SizeOf) -> IntegerLiteral:
