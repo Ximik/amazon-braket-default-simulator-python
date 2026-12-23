@@ -1304,6 +1304,15 @@ class _ContinueSignal(Exception):
     """Internal signal raised when a ContinueStatement is encountered during branched execution."""
 
 
+class _ReturnSignal(Exception):
+    """Internal signal raised when a ReturnStatement is executed, carrying the returned value
+    of each path as ``(path, value)`` pairs."""
+
+    def __init__(self, values: list):
+        super().__init__()
+        self.values = values
+
+
 class ProgramContext(AbstractProgramContext):
     def __init__(self, circuit: Circuit | None = None, simulator: BaseLocalSimulator | None = None):
         """
