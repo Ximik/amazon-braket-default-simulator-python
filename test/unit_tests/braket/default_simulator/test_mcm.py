@@ -2936,6 +2936,34 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
 
+    @pytest.mark.parametrize(
+        "declaration, measurement",
+        [
+            ("bit[2] b;", "b = measure q;"),
+            ('bit[2] b = "00";', "b[0] = measure q[0]; b[1] = measure q[1];"),
+            ("", "bit[2] b = measure q;"),
+        ],
+    )
+    def test_register_declared_after_branching(self, simulator, declaration, measurement):
+        """A register declared after branching holds the outcomes of its own path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        output bit[2] c;
+
+        h q[0];
+        bit m = measure q[0];
+        if (m) {{
+            x q[1];
+        }}
+        {declaration}
+        {measurement}
+        c = b;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        # q[1] is flipped exactly when q[0] was measured as 1.
+        assert {tuple(o["c"]) for o in result.outputs} == {(0, 0), (1, 1)}
+
     def test_branched_measurement_into_range_destination(self, simulator):
         """A range destination writes one bit per measured qubit."""
         qasm = """
