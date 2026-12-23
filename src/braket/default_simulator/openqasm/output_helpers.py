@@ -17,6 +17,7 @@ from itertools import repeat
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import sympy
 
 if TYPE_CHECKING:  # pragma: no cover
     from .program_context import ProgramContext
@@ -32,11 +33,12 @@ from .parser.openqasm_ast import (
     FloatType,
     IntegerLiteral,
     IntType,
+    SymbolLiteral,
     UintType,
 )
 
 OutputValue = bool | int | float | list | None
-_SCALAR_LITERALS = (BooleanLiteral, IntegerLiteral, FloatLiteral)
+_SCALAR_LITERALS = (BooleanLiteral, IntegerLiteral, FloatLiteral, SymbolLiteral)
 _NUMERIC_TYPES = (bool, int, float, np.bool_, np.integer, np.floating)
 
 
@@ -183,6 +185,9 @@ def _register_values_per_shot(
 
 def _convert_scalar(value: Any, var_type: ClassicalType, name: str) -> bool | int | float:
     raw = value.value if isinstance(value, _SCALAR_LITERALS) else value
+    if isinstance(raw, sympy.Expr) and raw.is_number:
+        # An exact value, such as `π + 0.75` kept by a float variable.
+        raw = float(raw)
     if not isinstance(raw, _NUMERIC_TYPES):
         raise TypeError(
             f"Cannot convert value {value!r} of output variable '{name}' "
