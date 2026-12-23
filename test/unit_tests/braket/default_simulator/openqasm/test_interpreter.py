@@ -2324,6 +2324,26 @@ def test_builtin_functions():
     assert context.get_value("tan_result") == FloatLiteral(np.tan(1))
 
 
+def test_mod_takes_the_sign_of_the_dividend():
+    """`mod` is the remainder of the division rounded towards zero, the same as `%`."""
+    qasm = """
+    int a = -7;
+    int ints_0 = mod(a, 3);
+    int ints_1 = mod(7, -3);
+    int ints_2 = a % 3;
+    float floats_0 = mod(-7.5, 2.0);
+    float floats_1 = mod(7.5, -2.0);
+    float exact = mod(-3 * π / 2, π);
+    """
+    context = Interpreter().run(qasm)
+    assert context.get_value("ints_0") == IntegerLiteral(-1)
+    assert context.get_value("ints_1") == IntegerLiteral(1)
+    assert context.get_value("ints_2") == IntegerLiteral(-1)
+    assert context.get_value("floats_0") == FloatLiteral(-1.5)
+    assert context.get_value("floats_1") == FloatLiteral(1.5)
+    assert math.isclose(float(context.get_value("exact").value), -math.pi / 2)
+
+
 def test_builtin_functions_symbolic():
     qasm = """
         input float x;
@@ -2354,7 +2374,7 @@ def test_builtin_functions_symbolic():
         sympy.exp(x),
         sympy.floor(x),
         sympy.log(x),
-        x % y,
+        sympy.sign(x) * sympy.Mod(abs(x), abs(y)),
         sympy.sin(x),
         sympy.sqrt(x),
         sympy.tan(x),

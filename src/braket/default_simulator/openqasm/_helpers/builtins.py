@@ -115,13 +115,17 @@ class BuiltinFunctions:
         x: IntegerLiteral | FloatLiteral | SymbolLiteral,
         y: IntegerLiteral | FloatLiteral | SymbolLiteral,
     ) -> IntegerLiteral | FloatLiteral | SymbolLiteral:
+        # The remainder of the division rounded towards zero, as `%` (C99): it takes the sign
+        # of the dividend, `mod(-7, 3) == -1`, and on floats it is C's `fmod`.
         return (
-            SymbolLiteral(x.value % y.value)
+            SymbolLiteral(sympy.sign(x.value) * sympy.Mod(abs(x.value), abs(y.value)))
             if isinstance(x, SymbolLiteral) or isinstance(y, SymbolLiteral)
             else (
-                IntegerLiteral(x.value % y.value)
+                IntegerLiteral(
+                    abs(x.value) % abs(y.value) * (1 if x.value >= 0 else -1)
+                )
                 if isinstance(x, IntegerLiteral) and isinstance(y, IntegerLiteral)
-                else FloatLiteral(x.value % y.value)
+                else FloatLiteral(math.fmod(x.value, y.value))
             )
         )
 
