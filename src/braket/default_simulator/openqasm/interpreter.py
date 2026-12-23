@@ -1024,11 +1024,12 @@ class Interpreter:
         if self.context.supports_midcircuit_measurement and self.context.is_mcm_dependent(
             node.set_declaration
         ):
-            gen = self.context.evaluate_for_range(
-                node.set_declaration, node.identifier.name, node.type
-            )
-            for _ in gen:
-                self._visit_loop_body(node.block)
+            with self.context.enter_scope():
+                gen = self.context.evaluate_for_range(
+                    node.set_declaration, node.identifier.name, node.type
+                )
+                for _ in gen:
+                    self._visit_loop_body(node.block)
         else:
             index = self.visit(node.set_declaration)
             index_values = (

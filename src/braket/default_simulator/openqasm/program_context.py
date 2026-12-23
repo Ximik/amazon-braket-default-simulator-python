@@ -2225,9 +2225,13 @@ class ProgramContext(AbstractProgramContext):
             )
 
         # Enter a new frame on all paths so the loop variable is scoped
-        # to this for-loop and cleaned up on exit.
+        # to this for-loop and cleaned up on exit. The loop variable takes
+        # a value of its own on each path.
         self._active_path_indices = saved_active
         self._enter_frame_for_active_paths()
+        self.symbol_table.add_symbol(loop_var, loop_type, False)
+        self.variable_table.add_variable(loop_var, None)
+        self.mark_mcm_dependent(loop_var)
         with self.control_frame(is_loop=True) as frame:
             yield from self._iterate_for_range(per_path_values, loop_var, loop_type, frame)
 

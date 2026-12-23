@@ -3217,6 +3217,33 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {f"{o['m']} {o['r']}" for o in result.outputs} == expected
 
+    @pytest.mark.parametrize(
+        "loop, expected",
+        [
+            ("for uint[4] x in a { total += x; }", {"0 5", "1 7"}),
+            ("for int i in [0:int(m) + 1] { total += i; }", {"0 1", "1 3"}),
+            ("for int i in {int(m), 2} { total += a[i]; }", {"0 5", "1 6"}),
+            ("int x = 8; for uint[4] x in a { total += x; } total += x;", {"0 13", "1 15"}),
+        ],
+    )
+    def test_loop_variable_over_mcm_dependent_set(self, simulator, loop, expected):
+        """The loop variable over a set that depends on a measurement takes the value of each
+        path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit q;
+        output bit m;
+        output int total;
+        array[uint[4], 3] a = {{1, 0, 4}};
+        total = 0;
+        h q;
+        m = measure q;
+        if (m) a[1] = 2;
+        {loop}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {f"{o['m']} {o['total']}" for o in result.outputs} == expected
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """
