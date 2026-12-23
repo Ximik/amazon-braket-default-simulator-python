@@ -1687,6 +1687,11 @@ class ProgramContext(AbstractProgramContext):
         match flatten_indices(variable.indices)[0]:
             case RangeDefinition() as range_definition:
                 return list(range(size)[convert_range_def_to_slice(range_definition)])
+            case DiscreteSet(values=values):
+                return [
+                    self.resolve_index(get_identifier_name(variable), self._evaluate_expression(v))
+                    for v in values
+                ]
             case index:
                 return [
                     self.resolve_index(

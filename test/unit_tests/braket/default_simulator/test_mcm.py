@@ -3097,6 +3097,32 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {str(o["out"]) for o in result.outputs} == expected
 
+    @pytest.mark.parametrize(
+        "statements, expected",
+        [
+            ('bit[2] m = "01"; marks[{-1, 0}] = m;', {"100"}),
+            ("x q[1]; bit[2] m = measure q; marks[{-1, 0}] = m;", {"100"}),
+            # Branched on the measurement of q[0], which lands in marks[2].
+            ("h q[0]; x q[1]; bit[2] m = measure q; marks[{-1, 0}] = m;", {"100", "101"}),
+            (
+                'h q[0]; bit[2] m = measure q; if (m[0]) marks[{1, 0}] = "01"; else marks[1] = 1;',
+                {"010", "100"},
+            ),
+        ],
+    )
+    def test_assignment_to_index_set(self, simulator, statements, expected):
+        """An assignment to an index set of a register writes its elements in the order of the
+        set."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        output bit[3] marks;
+        marks = "000";
+        {statements}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {"".join(map(str, o["marks"])) for o in result.outputs} == expected
+
     def test_branched_measurement_into_range_destination(self, simulator):
         """A range destination writes one bit per measured qubit."""
         qasm = """

@@ -109,12 +109,13 @@ def create_empty_array(dims: list[IntegerLiteral]) -> ArrayLiteral:
     return ArrayLiteral([create_empty_array(dims[1:])] * dims[0].value)
 
 
-def convert_index(index: RangeDefinition | IntegerLiteral) -> int | slice:
+def convert_index(index: RangeDefinition | DiscreteSet | IntegerLiteral) -> int | slice | list:
     """Convert unspecified index type to Python object"""
     if isinstance(index, RangeDefinition):
         return convert_range_def_to_slice(index)
-    else:  # IntegerLiteral:
-        return index.value
+    if isinstance(index, DiscreteSet):
+        return convert_discrete_set_to_list(index)
+    return index.value
 
 
 def flatten_indices(indices: list[IndexElement]) -> list:
@@ -171,7 +172,12 @@ def update_value(
         else:
             if not isinstance(value, ArrayLiteral):
                 raise TypeError("Must assign Array type to slice")
-            index_as_range = range(len(current_value.values))[first_ix]
+            positions = range(len(current_value.values))
+            index_as_range = (
+                positions[first_ix]
+                if isinstance(first_ix, slice)
+                else [positions[ix] for ix in first_ix]
+            )
             if len(index_as_range) != len(value.values):
                 raise ValueError(
                     f"Dimensions do not match: {len(index_as_range)}, {len(value.values)}"
