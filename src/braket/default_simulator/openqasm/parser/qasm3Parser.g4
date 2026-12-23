@@ -1,6 +1,8 @@
 /* Apache V2 usage with no significant modifications
    Source: https://github.com/openqasm/openqasm/blob/429781bb9c95ef15944861f306ac6b9e4ff0abf0/source/grammar/qasm3Parser.g4
    License: https://github.com/openqasm/openqasm/blob/main/LICENSE
+   The switch and nop statements are added from
+   https://github.com/openqasm/openqasm/blob/ast-py/v1.0.2/source/grammar/qasm3Parser.g4
 */
 
 parser grammar qasm3Parser;
@@ -43,10 +45,12 @@ statement:
         | includeStatement
         | ioDeclarationStatement
         | measureArrowAssignmentStatement
+        | nopStatement
         | oldStyleDeclarationStatement
         | quantumDeclarationStatement
         | resetStatement
         | returnStatement
+        | switchStatement
         | whileStatement
     )
 ;
@@ -71,6 +75,11 @@ forStatement: FOR scalarType Identifier IN (setExpression | LBRACKET rangeExpres
 ifStatement: IF LPAREN expression RPAREN if_body=statementOrScope (ELSE else_body=statementOrScope)?;
 returnStatement: RETURN (expression | measureExpression)? SEMICOLON;
 whileStatement: WHILE LPAREN expression RPAREN body=statementOrScope;
+switchStatement: SWITCH LPAREN expression RPAREN LBRACE switchCaseItem* RBRACE;
+switchCaseItem:
+    CASE expressionList scope
+    | DEFAULT scope
+;
 
 // Quantum directive statements.
 barrierStatement: BARRIER gateOperandList? SEMICOLON;
@@ -92,6 +101,7 @@ gateCallStatement:
 // result to any classical value too.
 measureArrowAssignmentStatement: measureExpression (ARROW indexedIdentifier)? SEMICOLON;
 resetStatement: RESET gateOperand SEMICOLON;
+nopStatement: NOP gateOperandList? SEMICOLON;
 
 // Primitive declaration statements.
 aliasDeclarationStatement: LET Identifier EQUALS aliasExpression SEMICOLON;

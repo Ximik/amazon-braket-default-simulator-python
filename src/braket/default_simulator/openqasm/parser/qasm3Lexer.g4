@@ -1,6 +1,8 @@
 /* Apache V2 usage with no significant modifications
    Source: https://github.com/openqasm/openqasm/blob/429781bb9c95ef15944861f306ac6b9e4ff0abf0/source/grammar/qasm3Lexer.g4
    License: https://github.com/openqasm/openqasm/blob/main/LICENSE
+   The switch and nop statements are added from
+   https://github.com/openqasm/openqasm/blob/ast-py/v1.0.2/source/grammar/qasm3Lexer.g4
 */
 
 lexer grammar qasm3Lexer;
@@ -36,6 +38,10 @@ END: 'end';
 RETURN: 'return';
 FOR: 'for';
 WHILE: 'while';
+SWITCH: 'switch';
+CASE: 'case';
+DEFAULT: 'default';
+NOP: 'nop';
 IN: 'in';
 
 PRAGMA: '#'? 'pragma' -> pushMode(EAT_TO_LINE_END);

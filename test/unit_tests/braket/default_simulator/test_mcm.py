@@ -36,6 +36,7 @@ from braket.default_simulator.openqasm.parser.openqasm_ast import (
     UnaryExpression,
 )
 from braket.default_simulator.openqasm.program_context import AbstractProgramContext
+from braket.default_simulator.openqasm.parser.openqasm_parser import QASM3ParsingError
 from braket.default_simulator.density_matrix_simulator import DensityMatrixSimulator
 from braket.default_simulator.state_vector_simulator import StateVectorSimulator
 from braket.ir.openqasm import Program as OpenQASMProgram
@@ -3122,6 +3123,87 @@ class TestUnifiedMCMClassicalVariables:
         """
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {"".join(map(str, o["marks"])) for o in result.outputs} == expected
+
+    @pytest.mark.parametrize(
+        "switch, expected",
+        [
+            (
+                "switch (c) { case 0 { r = 10; } case 1, 2 { r = 12; } default { r = 13; } }",
+                {"0 10", "1 12", "2 12", "3 13"},
+            ),
+            (
+                "switch (c) { case 3 { r = 13; } case 0 { r = 10; } }",
+                {"0 10", "1 0", "2 0", "3 13"},
+            ),
+            ("switch (c) { default { r = 13; } }", {"0 13", "1 13", "2 13", "3 13"}),
+            ("switch (c) { }", {"0 0", "1 0", "2 0", "3 0"}),
+            # The target is evaluated once.
+            (
+                "switch (f(c)) { case 0 { r = 10; } case 1 { r = 11; } default { r = n; } }",
+                {"0 10", "1 11", "2 1", "3 1"},
+            ),
+            (
+                "for int i in [0:2] { switch (c) { case 1 { continue; } case 2 { break; } } "
+                "r += 1; }",
+                {"0 3", "1 0", "2 0", "3 3"},
+            ),
+            ("r = g(c);", {"0 20", "1 21", "2 22", "3 23"}),
+            (
+                "switch (2) { case 2 { r = 22; } default { r = 1; } }",
+                {"0 22", "1 22", "2 22", "3 22"},
+            ),
+        ],
+    )
+    def test_switch(self, simulator, switch, expected):
+        """A switch visits the first case with a value equal to its target, else the default
+        case, on each path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        output int c;
+        output int r;
+        int n = 0;
+        def f(int v) -> int {{ n += 1; return v; }}
+        def g(int v) -> int {{
+            switch (v) {{
+                case 0 {{ return 20; }}
+                case 1 {{ return 21; }}
+            }}
+            if (v == 2) {{ return 22; }}
+            return 23;
+        }}
+        r = 0;
+        h q;
+        bit[2] m = measure q;
+        c = 2 * m[0] + m[1];
+        {switch}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=200)
+        assert {f"{o['c']} {o['r']}" for o in result.outputs} == expected
+
+    def test_switch_case_after_default(self, simulator):
+        qasm = """
+        OPENQASM 3.0;
+        int c = 0;
+        switch (c) { default { } case 0 { } }
+        """
+        with pytest.raises(QASM3ParsingError, match="a case after 'default'"):
+            simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+
+    def test_nop(self, simulator):
+        """nop does nothing to its operands or anywhere else."""
+        qasm = """
+        OPENQASM 3.0;
+        gate g a { nop a; x a; }
+        qubit[2] q;
+        bit[2] b;
+        nop;
+        nop q[0], q;
+        g q[1];
+        b = measure q;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"01": 10})
 
     def test_branched_measurement_into_range_destination(self, simulator):
         """A range destination writes one bit per measured qubit."""
