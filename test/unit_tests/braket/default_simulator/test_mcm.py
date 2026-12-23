@@ -3323,6 +3323,29 @@ class TestUnifiedMCMClassicalVariables:
             "1 01",
         }
 
+    @pytest.mark.parametrize(
+        "statements",
+        [
+            # A row assigned as a whole.
+            "row = grid[1]; row[0] = 9; grid[1] = row; row[1] = 0; r0 = grid[0]; row = grid[1];",
+            # Elements of an array declared without a value, which has distinct rows.
+            "array[int, 2, 4] g; for int i in [0:3] { g[0][i] = grid[0, i]; g[1][i] = i + 5; } "
+            "g[1][0] = 9; r0 = g[0]; row = g[1];",
+        ],
+    )
+    def test_rows_of_two_dimensional_array(self, simulator, statements):
+        qasm = f"""
+        OPENQASM 3.0;
+        output array[int, 4] row;
+        output array[int, 4] r0;
+        array[int, 2, 4] grid = {{{{1, 2, 3, 4}}, {{5, 6, 7, 8}}}};
+        {statements}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert {(str(o["r0"]), str(o["row"])) for o in result.outputs} == {
+            ("[1, 2, 3, 4]", "[9, 6, 7, 8]")
+        }
+
     def test_nop(self, simulator):
         """nop does nothing to its operands or anywhere else."""
         qasm = """

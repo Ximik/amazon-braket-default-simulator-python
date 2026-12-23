@@ -107,7 +107,7 @@ def create_empty_array(dims: list[IntegerLiteral]) -> ArrayLiteral:
     """Create an empty Array of given dimensions"""
     if len(dims) == 1:
         return ArrayLiteral([None] * dims[0].value)
-    return ArrayLiteral([create_empty_array(dims[1:])] * dims[0].value)
+    return ArrayLiteral([create_empty_array(dims[1:]) for _ in range(dims[0].value)])
 
 
 def convert_index(index: RangeDefinition | DiscreteSet | IntegerLiteral) -> int | slice | list:
@@ -160,7 +160,7 @@ def update_value(
 ) -> LiteralType:
     """Update an Array, for example: a[4, 1:] = {1, 2, 3}"""
     # current value will be an ArrayLiteral or BitstringLiteral
-    if isinstance(current_value, ArrayLiteral):
+    if isinstance(current_value, ArrayLiteral) and update_indices:
         first_ix = convert_index(update_indices[0])
 
         if isinstance(first_ix, int):
