@@ -585,7 +585,10 @@ class Interpreter:
                 statement.modifiers = self.visit(statement.modifiers)
                 statement = fold_phase_modifiers(statement)
                 if is_controlled(statement):
-                    pending[:0] = convert_phase_to_gate(statement)
+                    # The gates a controlled phase becomes are not visited again: their argument
+                    # may read a parameter whose name the argument it was given reuses.
+                    statement.qubits = self.visit(statement.qubits)
+                    inlined_body += self._expand_controlled_phase(statement)
                 else:
                     inlined_body.append(statement)
             else:
@@ -636,6 +639,20 @@ class Interpreter:
                         pow_modifiers,
                     )
         return inlined_body
+
+    @staticmethod
+    def _expand_controlled_phase(phase: QuantumPhase) -> list[QuantumStatement]:
+        """A visited phase with its inv and pow modifiers folded, as statements of an inlined
+        gate body: itself if it is not controlled, otherwise the gates it becomes."""
+        if not is_controlled(phase):
+            return [phase]
+        expanded = []
+        for statement in convert_phase_to_gate(phase):
+            if isinstance(statement, QuantumPhase):
+                expanded += Interpreter._expand_controlled_phase(statement)
+            else:
+                expanded.append(statement)
+        return expanded
 
     def _inline_gate_for_loop(self, node: ForInLoop) -> list[QuantumStatement]:
         """Unrolls a `for` loop of a gate body; its range must not depend on gate parameters."""

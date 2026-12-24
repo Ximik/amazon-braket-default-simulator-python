@@ -3066,6 +3066,24 @@ class TestUnifiedMCMClassicalVariables:
         # sin²(0.15) ≈ 0.022 of the shots.
         assert ones < 40
 
+    def test_controlled_phase_in_nested_gates_with_one_parameter_name(self, simulator):
+        """A controlled phase of a gate called in another gate whose argument reads a parameter
+        of the same name is applied with that argument once: h2(π/2) is a Z on a."""
+        qasm = """
+        OPENQASM 3.0;
+        gate ph(t) a { gphase(t); }
+        gate g(t) a, b { ctrl @ ph(t) a, b; }
+        gate h2(t) a, b { g(t * 2) a, b; }
+        qubit[2] q;
+        bit b;
+        h q[0];
+        h2(pi / 2) q[0], q[1];
+        h q[0];
+        b = measure q[0];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"1": 10})
+
     @pytest.mark.parametrize(
         "body",
         [
