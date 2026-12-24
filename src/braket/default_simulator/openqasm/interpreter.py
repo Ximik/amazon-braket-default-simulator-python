@@ -82,6 +82,7 @@ from .parser.openqasm_ast import (
     Concatenation,
     ConstantDeclaration,
     ContinueStatement,
+    EndStatement,
     DiscreteSet,
     Expression,
     ExpressionStatement,
@@ -130,6 +131,7 @@ from .program_context import (
     QubitTable,
     _BreakSignal,
     _ContinueSignal,
+    _EndSignal,
     _NoActivePathsSignal,
     _ReturnSignal,
 )
@@ -209,7 +211,11 @@ class Interpreter:
         self._uses_advanced_language_features = False
         self._input_names = set()
         self._output_names = set()
-        self.visit(parse(source))
+        try:
+            self.visit(parse(source))
+        except (_EndSignal, _NoActivePathsSignal):
+            pass
+        self.context.resume_ended()
         if self._warn_advanced_features and self._uses_advanced_language_features:
             self.logger.warning(
                 "This program uses OpenQASM language features that may "
@@ -1072,7 +1078,7 @@ class Interpreter:
                         self.visit(node.if_block)
                     elif node.else_block:
                         self.visit(node.else_block)
-                except (_BreakSignal, _ContinueSignal, _ReturnSignal) as signal:
+                except (_BreakSignal, _ContinueSignal, _ReturnSignal, _EndSignal) as signal:
                     self._escape(signal)
                 except _NoActivePathsSignal:
                     pass
@@ -1220,7 +1226,7 @@ class Interpreter:
                 self.context.resume_broken()
 
     def _escape(self, signal: Exception) -> None:
-        """Set aside the active paths, which leave by break, continue or return, so that
+        """Set aside the active paths, which leave by break, continue, return or end, so that
         execution goes on with the other paths; re-raise the signal if it leaves on every
         path."""
         if isinstance(signal, _BreakSignal):
@@ -1244,7 +1250,7 @@ class Interpreter:
         try:
             try:
                 self.visit(deepcopy(block))
-            except (_BreakSignal, _ContinueSignal, _ReturnSignal) as signal:
+            except (_BreakSignal, _ContinueSignal, _ReturnSignal, _EndSignal) as signal:
                 self._escape(signal)
             except _NoActivePathsSignal:
                 pass
@@ -1324,6 +1330,10 @@ class Interpreter:
     @visit.register
     def _(self, node: ContinueStatement) -> None:
         raise _ContinueSignal()
+
+    @visit.register
+    def _(self, node: EndStatement) -> None:
+        raise _EndSignal()
 
     @visit.register
     def _(self, node: AliasStatement) -> None:
@@ -1482,6 +1492,8 @@ class Interpreter:
                         self.visit(statement)
                 except _ReturnSignal as signal:
                     returned_values = signal.values
+                except _EndSignal as signal:
+                    self._escape(signal)
                 except _NoActivePathsSignal:
                     pass
                 returned_values = self.context.resume_returned() + returned_values
