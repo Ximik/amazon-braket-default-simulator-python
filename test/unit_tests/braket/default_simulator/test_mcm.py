@@ -3528,6 +3528,25 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {(o["m"], o["acc"]) for o in result.outputs} == {(0, 127), (1, 128)}
 
+    @pytest.mark.parametrize("part", ["a", "a[1:3]"])
+    def test_loop_over_changing_array_parameter(self, simulator, part):
+        """A loop in a subroutine over an array parameter, or a part of it, reads each element
+        when it reaches it, after the writes of the earlier iterations."""
+        qasm = f"""
+        OPENQASM 3.0;
+        def r(mutable array[int, 4] a) -> int {{
+            int s = 0;
+            for int x in {part} {{ a[2] += 10; a[3] += 100; s = s * 1000 + x; }}
+            return s;
+        }}
+        output int s;
+        array[int, 4] a = {{0, 1, 2, 3}};
+        s = r(a);
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        expected = 1012203 if part == "a[1:3]" else 1022303
+        assert {o["s"] for o in result.outputs} == {expected}
+
     def test_loop_over_part(self, simulator):
         """A loop may walk an indexing expression: the one dimension of an array that the
         indices leave, or a part of a register. The other indices are evaluated once, and the

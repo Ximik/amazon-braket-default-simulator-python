@@ -1150,7 +1150,12 @@ class Interpreter:
         if isinstance(array, IndexExpression) and isinstance(array.index, list):
             array, indices = array.collection, array.index
         if not isinstance(array, Identifier) or not isinstance(
-            array_type := self.context.get_type(array.name), ArrayType
+            array_type := self.context.get_type(array.name), (ArrayType, ArrayReferenceType)
+        ):
+            return node
+        # An array parameter of unspecified length (`#dim`) has no list of lengths.
+        if not isinstance(array_type.dimensions, list) or not all(
+            isinstance(dimension, IntegerLiteral) for dimension in array_type.dimensions
         ):
             return node
         lengths = [dimension.value for dimension in array_type.dimensions]
