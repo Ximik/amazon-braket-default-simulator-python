@@ -891,3 +891,56 @@ def test_apply_diagonal_gate_large_via_single_qubit_gate():
         assert np.isclose(original_norm, result_norm, atol=1e-7), (
             f"Norm not preserved for target {target_qubit}"
         )
+
+
+def _controlled_reference(state, matrix, targets, controls, control_state):
+    """Applies `matrix` to the `targets` of the part of `state` where the controls hold."""
+    expected = state.copy()
+    part = tuple(
+        control_state[controls.index(axis)] if axis in controls else slice(None)
+        for axis in range(state.ndim)
+    )
+    sub = state[part]
+    sub_targets = [t - sum(c < t for c in controls) for t in targets]
+    gate = matrix.reshape([2] * 2 * len(targets))
+    product = np.tensordot(
+        gate, sub, axes=(list(range(len(targets), 2 * len(targets))), sub_targets)
+    )
+    rest = [axis for axis in range(sub.ndim) if axis not in sub_targets]
+    expected[part] = np.transpose(product, np.argsort([*sub_targets, *rest]))
+    return expected
+
+
+@pytest.mark.parametrize("control_value", [0, 1])
+@pytest.mark.parametrize("gate_type", [None, "pauli_z"])
+def test_controlled_single_qubit_gate_on_every_pair(control_value, gate_type):
+    """The control can lie between axes the gate kernel reshapes together."""
+    rng = np.random.default_rng(7)
+    qubit_count = 4
+    state = rng.normal(size=[2] * qubit_count) + 1j * rng.normal(size=[2] * qubit_count)
+    matrix = z_matrix() if gate_type else rx_matrix(0.9)
+    for control in range(qubit_count):
+        for target in range(qubit_count):
+            if control == target:
+                continue
+            result = multiply_matrix(
+                state, matrix, (target,), (control,), (control_value,), gate_type=gate_type
+            )
+            expected = _controlled_reference(state, matrix, (target,), (control,), (control_value,))
+            assert np.allclose(result, expected), (control, target)
+
+
+def test_controlled_two_qubit_gate_on_every_triple():
+    rng = np.random.default_rng(8)
+    qubit_count = 5
+    state = rng.normal(size=[2] * qubit_count) + 1j * rng.normal(size=[2] * qubit_count)
+    matrix, _ = np.linalg.qr(rng.normal(size=(4, 4)) + 1j * rng.normal(size=(4, 4)))
+    for control in range(qubit_count):
+        for first in range(qubit_count):
+            for second in range(qubit_count):
+                if len({control, first, second}) < 3:
+                    continue
+                targets = (first, second)
+                result = multiply_matrix(state, matrix, targets, (control,), (1,))
+                expected = _controlled_reference(state, matrix, targets, (control,), (1,))
+                assert np.allclose(result, expected), (control, targets)
