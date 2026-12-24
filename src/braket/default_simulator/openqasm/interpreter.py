@@ -786,6 +786,23 @@ class Interpreter:
         raised to the product of their exponents. Returns False if the context cannot collect the
         instructions of the body.
         """
+        with self.context.capture_instructions() as operations:
+            if operations is None:
+                return False
+        # One path at a time: a statement of the body that runs once per active path would
+        # otherwise be captured once per path, and a phase counted several times.
+        for _ in self.context.iter_classical_scopes(arguments):
+            self._apply_gate_power_on_path(node, arguments, modifiers, qubits)
+        return True
+
+    def _apply_gate_power_on_path(
+        self,
+        node: QuantumGate,
+        arguments: list,
+        modifiers: list[QuantumGateModifier],
+        qubits: list[Identifier | IndexedIdentifier],
+    ) -> None:
+        """Applies a user-defined gate with pow modifiers on the active path."""
         ctrl_modifiers = get_ctrl_modifiers(modifiers)
         num_ctrl = sum(mod.argument.value for mod in ctrl_modifiers)
         ctrl_qubits = qubits[:num_ctrl]
@@ -793,8 +810,6 @@ class Interpreter:
         inv_modifiers = [mod for mod in modifiers if mod.modifier == GateModifierName.inv]
         base = QuantumGate(inv_modifiers, node.name, node.arguments, gate_qubits)
         with self.context.capture_instructions() as operations:
-            if operations is None:
-                return False
             self._apply_gate(base, arguments, inv_modifiers, gate_qubits)
         gate_targets = sum((self.context.get_qubits(q) for q in gate_qubits), ())
         ctrl_targets = sum((self.context.get_qubits(q) for q in ctrl_qubits), ())
@@ -810,7 +825,6 @@ class Interpreter:
             ctrl_state,
             power,
         )
-        return True
 
     @visit.register
     def _(self, node: QuantumPhase) -> None:

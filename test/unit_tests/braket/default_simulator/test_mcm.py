@@ -3046,6 +3046,26 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
 
+    def test_power_of_gate_with_phase_on_several_paths(self, simulator):
+        """The phase in the body of a powered gate counts once, however many paths are active.
+        g is e^{1.72i} RY(0.6); counted twice, the phase puts the eigenvalues of the body on both
+        sides of the branch cut, and the square root would turn |0> into about |1>."""
+        qasm = """
+        OPENQASM 3.0;
+        gate g a { U(0.6, 0, 0) a; gphase(1.42); }
+        qubit[2] q;
+        bit[2] b;
+        h q[0];
+        b[0] = measure q[0];
+        int k = int(b[0]);
+        pow(0.5) @ g q[1];
+        b[1] = measure q[1];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=400)
+        ones = sum(m[1] == "1" for m in result.measurements)
+        # sin²(0.15) ≈ 0.022 of the shots.
+        assert ones < 40
+
     @pytest.mark.parametrize(
         "body",
         [
