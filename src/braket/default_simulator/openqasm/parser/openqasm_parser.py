@@ -97,7 +97,9 @@ def parse(input_: str, *, permissive=False) -> ast.Program:
 def get_span(node: ParserRuleContext | TerminalNode) -> ast.Span:
     """Get the span of a node"""
     if isinstance(node, ParserRuleContext):
-        return ast.Span(node.start.line, node.start.column, node.stop.line, node.stop.column)
+        # A rule that matched no token, such as a program without statements, has no stop.
+        stop = node.stop or node.start
+        return ast.Span(node.start.line, node.start.column, stop.line, stop.column)
     else:
         return ast.Span(node.symbol.line, node.symbol.start, node.symbol.line, node.symbol.stop)
 

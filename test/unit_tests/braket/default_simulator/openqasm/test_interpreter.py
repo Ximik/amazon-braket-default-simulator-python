@@ -3573,3 +3573,11 @@ def test_while_loop_no_limit_when_constant_is_zero(monkeypatch):
     """
     context = Interpreter().run(qasm)
     assert context.get_value("i") == IntegerLiteral(20)
+
+
+@pytest.mark.parametrize("source", ["", "// only a comment\n", "/* a comment */"])
+def test_program_without_statements(source):
+    """The grammar allows a program with no version and no statements."""
+    program = openqasm_parser.parse(source)
+    assert program.statements == []
+    assert Interpreter().build_circuit(source).instructions == []
