@@ -3052,9 +3052,9 @@ def serializedATN():
         0,
         227,
         229,
-        5,
-        92,
-        0,
+        3,
+        74,
+        37,
         0,
         228,
         222,
@@ -8774,11 +8774,8 @@ class qasm3Parser(Parser):
         def scalarType(self):
             return self.getTypedRuleContext(qasm3Parser.ScalarTypeContext, 0)
 
-        def Identifier(self, i: int = None):
-            if i is None:
-                return self.getTokens(qasm3Parser.Identifier)
-            else:
-                return self.getToken(qasm3Parser.Identifier, i)
+        def Identifier(self):
+            return self.getToken(qasm3Parser.Identifier, 0)
 
         def IN(self):
             return self.getToken(qasm3Parser.IN, 0)
@@ -8797,6 +8794,9 @@ class qasm3Parser(Parser):
 
         def RBRACKET(self):
             return self.getToken(qasm3Parser.RBRACKET, 0)
+
+        def expression(self):
+            return self.getTypedRuleContext(qasm3Parser.ExpressionContext, 0)
 
         def getRuleIndex(self):
             return qasm3Parser.RULE_forStatement
@@ -8844,9 +8844,36 @@ class qasm3Parser(Parser):
                 self.state = 225
                 self.match(qasm3Parser.RBRACKET)
                 pass
-            elif token in [92]:
+            elif token in [
+                33,
+                34,
+                35,
+                36,
+                37,
+                38,
+                39,
+                40,
+                41,
+                42,
+                49,
+                54,
+                59,
+                69,
+                80,
+                81,
+                87,
+                88,
+                89,
+                90,
+                91,
+                92,
+                93,
+                94,
+                95,
+                96,
+            ]:
                 self.state = 227
-                self.match(qasm3Parser.Identifier)
+                self.expression(0)
                 pass
             else:
                 raise NoViableAltException(self)
