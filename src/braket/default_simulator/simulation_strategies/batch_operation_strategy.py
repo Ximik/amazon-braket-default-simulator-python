@@ -14,6 +14,7 @@
 import numpy as np
 import opt_einsum
 
+from braket.default_simulator.linalg_utils import controlled_matrix
 from braket.default_simulator.operation import GateOperation
 
 
@@ -68,6 +69,9 @@ def _contract_operations(
     next_index = qubit_count
     for operation in operations:
         matrix = operation.matrix
+        if operation.control_state:
+            # The control qubits come first in `targets`.
+            matrix = controlled_matrix(matrix, operation.control_state)
         targets = operation.targets
 
         # Lower indices, which will be traced out

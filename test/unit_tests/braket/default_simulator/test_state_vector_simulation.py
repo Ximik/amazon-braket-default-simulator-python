@@ -627,3 +627,31 @@ def test_controlled_powered_gate(gate_class, power, qubit_count, targets, contro
     simulation = StateVectorSimulation(qubit_count, 0, 1)
     simulation.evolve(operations)
     assert np.allclose(simulation.state_vector, _reference_state_vector(operations, qubit_count))
+
+
+@pytest.mark.parametrize("batch_size", [1, 2, 3])
+def test_controlled_gates_in_batches(batch_size):
+    """Gates with control modifiers give the same state in batches as one at a time."""
+    instructions = [
+        gate_operations.U([1], np.pi, 0, np.pi),
+        gate_operations.U([1, 3], np.pi, 0, np.pi, ctrl_modifiers=[1]),
+        gate_operations.U([2, 0], 0.7, 0.2, 0.1, ctrl_modifiers=[0]),
+        gate_operations.U([3, 1, 2], 0.4, 0, 0, ctrl_modifiers=[1, 1]),
+    ]
+    simulation = StateVectorSimulation(4, 0, batch_size)
+    simulation.evolve(instructions)
+    expected = np.zeros(16, dtype=complex)
+    expected[0] = 1
+    expected = expected.reshape([2] * 4)
+    for operation in instructions:
+        controls = len(operation.control_state)
+        matrix = controlled_matrix(operation.matrix, operation.control_state)
+        targets = list(operation.targets)
+        gate = matrix.reshape([2] * 2 * len(targets))
+        product = np.tensordot(
+            gate, expected, axes=(list(range(len(targets), 2 * len(targets))), targets)
+        )
+        rest = [axis for axis in range(4) if axis not in targets]
+        expected = np.transpose(product, np.argsort([*targets, *rest]))
+        assert controls == len(targets) - 1
+    assert np.allclose(simulation.state_vector, expected.reshape(16))
