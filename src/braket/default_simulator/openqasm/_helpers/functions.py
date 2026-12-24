@@ -221,7 +221,7 @@ def resolve_type_hierarchy(x: LiteralType, y: LiteralType) -> type[LiteralType]:
 
 def _wraps_as_angle(lhs: LiteralType, rhs: LiteralType, op: BinaryOperator) -> bool:
     """Whether the result is an angle, taken modulo 2π: a sum or difference with an angle, and an
-    angle multiplied by or divided by a number. The ratio of two angles is a number."""
+    angle multiplied by or divided by a number. The ratio of two angles is a `uint`."""
     left, right = isinstance(lhs, AngleLiteral), isinstance(rhs, AngleLiteral)
     if op in (getattr(BinaryOperator, "+"), getattr(BinaryOperator, "-")):
         return left or right
@@ -230,6 +230,27 @@ def _wraps_as_angle(lhs: LiteralType, rhs: LiteralType, op: BinaryOperator) -> b
     if op == getattr(BinaryOperator, "/"):
         return left and not right
     return False
+
+
+# Angles without a width are divided by one another as `angle[64]`.
+_ANGLE_RATIO_BITS = 64
+
+
+def _angle_bits(value) -> int:
+    """The bits of an angle as an `angle[64]`: the integer nearest to value / 2π · 2⁶⁴, ties to
+    even, modulo 2⁶⁴."""
+    scaled = sympy.sympify(value) * 2**_ANGLE_RATIO_BITS / (2 * sympy.pi)
+    bits = int(sympy.floor(scaled))
+    excess = sympy.sympify(scaled - bits - sympy.Rational(1, 2))
+    if excess.is_positive or (excess.is_zero and bits % 2 == 1):
+        bits += 1
+    return bits % 2**_ANGLE_RATIO_BITS
+
+
+def _angle_ratio(lhs: AngleLiteral, rhs: AngleLiteral) -> IntegerLiteral:
+    """The ratio of two angles: the `uint` quotient of their bits; 0 for a zero divisor."""
+    divisor = _angle_bits(rhs.value)
+    return IntegerLiteral(_angle_bits(lhs.value) // divisor if divisor else 0)
 
 
 _COMPARISONS = {getattr(BinaryOperator, op) for op in ("<", ">", "<=", ">=", "==", "!=")}
@@ -248,6 +269,12 @@ def evaluate_binary_expression(
     """Evaluate a binary expression between two literals"""
     if op in _COMPARISONS and isinstance(lhs, AngleLiteral) != isinstance(rhs, AngleLiteral):
         lhs, rhs = _as_angle(lhs), _as_angle(rhs)
+    if (
+        op == getattr(BinaryOperator, "/")
+        and isinstance(lhs, AngleLiteral)
+        and isinstance(rhs, AngleLiteral)
+    ):
+        return _angle_ratio(lhs, rhs)
     if _wraps_as_angle(lhs, rhs, op):
         result = evaluate_binary_expression(
             *(SymbolLiteral(x.value) if isinstance(x, AngleLiteral) else x for x in (lhs, rhs)), op

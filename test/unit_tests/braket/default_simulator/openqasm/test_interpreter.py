@@ -262,7 +262,7 @@ def test_angle_declaration():
 
 def test_angle_arithmetic_wraps():
     """Angles are values modulo 2π: sums, differences, negations and multiples of angles wrap,
-    in expressions and in assignments of exact values. The ratio of two angles is a number, and
+    in expressions and in assignments of exact values. The ratio of two angles is a `uint`, and
     exact values that are not angles do not wrap."""
     qasm = """
     angle a = 3 * π / 2;
@@ -289,7 +289,7 @@ def test_angle_arithmetic_wraps():
         ("multiple", math.pi / 2),
         ("left_multiple", math.pi / 2),
         ("quotient", math.pi / 2),
-        ("ratio", 4.5),
+        ("ratio", 4),
         ("not_angle", 2 * math.pi),
     ]:
         assert math.isclose(float(context.get_value(name).value), value), name
@@ -2346,6 +2346,32 @@ def test_builtin_functions():
     assert context.get_value("sin_result") == FloatLiteral(np.sin(1))
     assert context.get_value("sqrt_result") == FloatLiteral(np.sqrt(2))
     assert context.get_value("tan_result") == FloatLiteral(np.tan(1))
+
+
+def test_angle_ratio_divides_64_bit_representations():
+    """`angle / angle` is the `uint` quotient of the 64-bit representations of the angles, each
+    rounded to nearest; division by a zero angle gives 0."""
+    qasm = """
+    angle a = pi / 2;
+    angle b = pi / 3;
+    angle c = 5 * (pi / 4);
+    angle d = pi / 8;
+    angle p = pi;
+    angle z = 0;
+    int half = a / b;
+    int third = p / b;
+    int ten = c / d;
+    int zero = a / z;
+    float f = float(a / b);
+    bool w = a / b > 1;
+    """
+    context = Interpreter().run(qasm)
+    assert context.get_value("half") == IntegerLiteral(1)
+    assert context.get_value("third") == IntegerLiteral(2)
+    assert context.get_value("ten") == IntegerLiteral(10)
+    assert context.get_value("zero") == IntegerLiteral(0)
+    assert context.get_value("f") == FloatLiteral(1.0)
+    assert context.get_value("w") == BooleanLiteral(False)
 
 
 def test_mod_takes_the_sign_of_the_dividend():

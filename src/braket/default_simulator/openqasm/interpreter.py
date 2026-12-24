@@ -1046,7 +1046,7 @@ class Interpreter:
         )
         lvalue = node.lvalue
         if isinstance(lvalue, Identifier) and isinstance(rvalue, SymbolLiteral):
-            # A number kept exact, such as the ratio of two angles, assigned to an integer
+            # A number kept exact, such as a multiple of π, assigned to an integer
             # variable takes its type; float and angle variables keep it exact.
             lvalue_type = self.context.get_type(lvalue.name)
             if rvalue.value.is_number and isinstance(lvalue_type, (IntType, UintType, BoolType)):
