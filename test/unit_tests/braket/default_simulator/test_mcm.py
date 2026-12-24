@@ -6962,3 +6962,41 @@ class TestBranchedSubroutineQubitArguments:
         """
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert result.outputs == [{"c": expected}] * 100
+
+
+class TestEndStatement:
+    @pytest.mark.parametrize(
+        "program, expected",
+        [
+            ("k = 1; end; k = 2;", {(0, 1)}),
+            ("h q; m = measure q; if (m) { k = 1; end; } k = 2;", {(1, 1), (0, 2)}),
+            (
+                "h q; m = measure q; for int i in [0:3] { k = i; if (m && i == 1) end; }",
+                {(1, 1), (0, 3)},
+            ),
+            (
+                """
+                def f(int i) -> int { if (m && i == 2) end; return i + 1; }
+                h q; m = measure q;
+                while (k < 4) { k = f(k); }
+                k = -k;
+                """,
+                {(1, 2), (0, -4)},
+            ),
+            ("h q; m = measure q; end; k = 3;", {(1, 0), (0, 0)}),
+        ],
+    )
+    def test_end_stops_the_paths_that_reach_it(self, simulator, program, expected):
+        """``end`` ends the program on the paths that reach it, which keep the values their
+        variables have there."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit q;
+        output bit m;
+        output int k;
+        m = 0;
+        k = 0;
+        {program}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {(o["m"], o["k"]) for o in result.outputs} == expected

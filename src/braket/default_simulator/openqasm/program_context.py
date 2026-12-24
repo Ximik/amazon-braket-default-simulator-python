@@ -1371,6 +1371,9 @@ class AbstractProgramContext(ABC):
     def resume_broken(self) -> None:
         """Reactivate, after the innermost loop, the paths that left it by ``break``."""
 
+    def resume_ended(self) -> None:
+        """Reactivate, at the end of the program, the paths that ended it by ``end``."""
+
     def resume_returned(self) -> list:
         """Reactivate the paths that returned from the innermost subroutine call.
 
@@ -1386,6 +1389,10 @@ class _BreakSignal(Exception):
 
 class _ContinueSignal(Exception):
     """Internal signal raised when a ContinueStatement is encountered during branched execution."""
+
+
+class _EndSignal(Exception):
+    """Internal signal raised when an EndStatement is executed."""
 
 
 class _NoActivePathsSignal(Exception):
@@ -1440,6 +1447,8 @@ class ProgramContext(AbstractProgramContext):
         self._batch_size: int = 1
         self._pending_mcm_targets: list[_PendingMeasurement] = []
         self._control_frames: list[_ControlFrame] = []
+        # The paths that have ended the program by ``end``.
+        self._ended_path_indices: list[int] = []
 
     @contextmanager
     def control_frame(self, is_loop: bool):
@@ -1460,6 +1469,12 @@ class ProgramContext(AbstractProgramContext):
     def escape(self, signal: Exception) -> bool:
         if not self._is_branched:
             return False
+        if isinstance(signal, _EndSignal):
+            for path_idx in self._active_path_indices:
+                self._paths[path_idx].exit_frame(0)
+            self._ended_path_indices += self._active_path_indices
+            self._active_path_indices = []
+            return True
         is_loop = not isinstance(signal, _ReturnSignal)
         frame = next(
             (f for f in reversed(self._control_frames) if f.is_loop == is_loop or not f.is_loop),
@@ -1491,6 +1506,10 @@ class ProgramContext(AbstractProgramContext):
             self._paths[path_idx].exit_frame(frame.outer_depth)
         self._active_path_indices = self._active_path_indices + frame.broken
         frame.broken = []
+
+    def resume_ended(self) -> None:
+        self._active_path_indices = self._active_path_indices + self._ended_path_indices
+        self._ended_path_indices = []
 
     def resume_returned(self) -> list:
         frame = self._control_frames[-1]
