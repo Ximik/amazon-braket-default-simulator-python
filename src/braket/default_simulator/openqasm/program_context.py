@@ -2465,12 +2465,12 @@ class ProgramContext(AbstractProgramContext):
         # scope; the outcome is still recorded for ``measurements`` but there is no
         # program variable left to update. If the destination is only shadowed, its
         # variable is the one of the frame that declared it: deferred measurements are
-        # applied right after the paths are created, when frame i is scope i.
+        # applied right after the paths are created, when scope i has frame _scope_frames[i].
         frame = None
         if self.register_table.get_register(register.name) is not register:
             frame = next(
                 (
-                    i
+                    self._scope_frames[i]
                     for i, scope in enumerate(self.register_table._scopes)
                     if scope.get(register.name) is register
                 ),
