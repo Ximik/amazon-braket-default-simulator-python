@@ -38,6 +38,15 @@ def _divide_towards_zero(x: int, y: int) -> int:
     return quotient if (x < 0) == (y < 0) else -quotient
 
 
+def _integer_power(x: int, y: int) -> int:
+    """Integer power, rounded towards zero for a negative exponent: 0 unless x is 1 or -1."""
+    if y >= 0:
+        return x**y
+    if x == 0:
+        raise ZeroDivisionError("0 cannot be raised to a negative power")
+    return x**-y if abs(x) == 1 else 0
+
+
 def _shift_bits(x: ArrayLiteral, k: int) -> ArrayLiteral:
     """Shift a bit register by k places towards higher indices (k < 0: lower), filling with zeros.
     Element i is bit i; bits shifted off the end are lost, so the width stays."""
@@ -61,7 +70,9 @@ operator_maps = {
         getattr(BinaryOperator, "%"): lambda x, y: IntegerLiteral(
             x.value - y.value * _divide_towards_zero(x.value, y.value)
         ),
-        getattr(BinaryOperator, "**"): lambda x, y: IntegerLiteral(x.value**y.value),
+        getattr(BinaryOperator, "**"): lambda x, y: IntegerLiteral(
+            _integer_power(x.value, y.value)
+        ),
         getattr(UnaryOperator, "-"): lambda x: IntegerLiteral(-x.value),
         # Bitwise and, or, xor do not depend on the width: the low bits of the result depend only
         # on the low bits of the operands. `~` and shifts do, and the width is not known here.
