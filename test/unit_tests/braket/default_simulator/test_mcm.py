@@ -7005,3 +7005,34 @@ class TestEndStatement:
         """
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {(o["m"], o["k"]) for o in result.outputs} == expected
+
+
+class TestShortCircuitBranchingCall:
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "bool w = a[1] > 2 || a[1] > h(q, a);",
+            "bool w = a[1] < 2 && a[1] > h(q, a);",
+            "if (a[1] > 2 || a[1] > h(q, a)) { a[1] = 5; }",
+            "int k = 0; while (k < 2 && a[1] > h(q, a)) { k += 1; }",
+        ],
+    )
+    def test_effects_of_a_call_that_branches_in_a_short_circuit(self, simulator, statement):
+        """A call in the right operand of && or || that first branches on a measurement keeps
+        its writes to an array argument on each path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        def h(qubit t, mutable array[int, 2] a) -> int {{
+            rx(pi / 2) t;
+            bit b = measure t;
+            if (b) {{ a[0] = 1; }}
+            return 0;
+        }}
+        qubit q;
+        output array[int, 2] a;
+        a[0] = 0;
+        a[1] = 0;
+        {statement}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {tuple(o["a"]) for o in result.outputs} == {(0, 0), (1, 0)}

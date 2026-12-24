@@ -1447,6 +1447,9 @@ class ProgramContext(AbstractProgramContext):
         self._batch_size: int = 1
         self._pending_mcm_targets: list[_PendingMeasurement] = []
         self._control_frames: list[_ControlFrame] = []
+        # The frame number of the paths in each scope of the variable table: a branch on a
+        # measurement enters a frame without a scope.
+        self._scope_frames: list[int | None] = [0]
         # The paths that have ended the program by ``end``.
         self._ended_path_indices: list[int] = []
 
@@ -1521,10 +1524,12 @@ class ProgramContext(AbstractProgramContext):
     def push_scope(self) -> None:
         super().push_scope()
         self._enter_frame_for_active_paths()
+        self._scope_frames.append(self._depth() if self._active_path_indices else None)
 
     def pop_scope(self) -> None:
         self._exit_frame_for_active_paths()
         super().pop_scope()
+        self._scope_frames.pop()
 
     def declare_temporary(self, name: str, value: LiteralType) -> None:
         self._store_variable(name, type(value), value, False)
@@ -2497,8 +2502,11 @@ class ProgramContext(AbstractProgramContext):
         initial_path._instructions = [copy(ins) for ins in self._circuit.instructions]
         initial_path.shots = self._shots
 
-        for frame_number, (variables, symbols) in enumerate(
-            zip(self.variable_table._scopes, self.symbol_table._scopes, strict=True)
+        for frame_number, variables, symbols in zip(
+            self._scope_frames,
+            self.variable_table._scopes,
+            self.symbol_table._scopes,
+            strict=True,
         ):
             for name, value in variables.items():
                 symbol = symbols[name]
