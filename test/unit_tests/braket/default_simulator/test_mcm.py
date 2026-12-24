@@ -3074,6 +3074,9 @@ class TestUnifiedMCMClassicalVariables:
             "for int i in {1, 1} { rx(t * i / 2) a; }",
             "for uint i in [1:2] { for uint j in [i:2] { rx(t / 3) a; } }",
             "for uint i in [1:3] { inv @ rx(-t / 3) a; }",
+            "for float x in {0.5, 1.5} { pow(x / 2) @ rx(t) a; }",
+            "for angle s in {pi / 4, 3 * pi / 4} { rx(s) a; }",
+            "for bool c in {true, false, true} { rx(t / 3) a; }",
         ],
     )
     def test_for_loop_in_gate_body(self, simulator, body):

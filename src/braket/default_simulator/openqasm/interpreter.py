@@ -646,7 +646,8 @@ class Interpreter:
         ):
             index_values = [IntegerLiteral(x) for x in convert_range_def_to_range(index)]
         elif isinstance(index, DiscreteSet) and all(
-            isinstance(value, IntegerLiteral) for value in index.values
+            isinstance(value, (IntegerLiteral, FloatLiteral, BooleanLiteral, SymbolLiteral))
+            for value in index.values
         ):
             index_values = index.values
         else:
