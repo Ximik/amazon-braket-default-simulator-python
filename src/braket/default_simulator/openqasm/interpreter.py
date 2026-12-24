@@ -638,26 +638,29 @@ class Interpreter:
         return inlined_body
 
     def _inline_gate_for_loop(self, node: ForInLoop) -> list[QuantumStatement]:
-        """Unrolls a `for` loop of a gate body; its set must not depend on gate parameters."""
+        """Unrolls a `for` loop of a gate body; its range must not depend on gate parameters."""
         index = self.visit(node.set_declaration)
         if isinstance(index, RangeDefinition) and all(
             bound is None or isinstance(bound, IntegerLiteral)
             for bound in (index.start, index.end, index.step)
         ):
             index_values = [IntegerLiteral(x) for x in convert_range_def_to_range(index)]
-        elif isinstance(index, DiscreteSet) and all(
-            isinstance(value, (IntegerLiteral, FloatLiteral, BooleanLiteral, SymbolLiteral))
-            for value in index.values
-        ):
+        elif isinstance(index, DiscreteSet):
+            # An element that reads the gate's parameters is evaluated when the gate is called.
             index_values = index.values
         else:
             raise TypeError(
-                "The set of a for loop in a gate body must be known when the gate is defined"
+                "The range of a for loop in a gate body must be known when the gate is defined"
             )
         inlined_body = []
         for i in index_values:
             with self.context.enter_scope():
-                self.context.declare_variable(node.identifier.name, node.type, i)
+                if is_literal(i):
+                    self.context.declare_variable(node.identifier.name, node.type, i)
+                else:
+                    self.context.declare_variable(
+                        node.identifier.name, Identifier, Cast(node.type, i)
+                    )
                 inlined_body += self.inline_gate_def_body(deepcopy(node.block))
         return inlined_body
 
