@@ -1132,23 +1132,71 @@ class Interpreter:
             self._visit_for_loop(node)
 
     def _loop_over_indices(self, node: ForInLoop) -> ForInLoop:
-        """Turn a loop over an array into a loop over its indices whose body first reads the
-        element, so that each iteration sees the changes the earlier ones made to the array."""
-        array = node.set_declaration
+        """Turn a loop over an array, or over a part of it that leaves one dimension, into a
+        loop over the positions of that dimension whose body first reads the element, so that
+        each iteration sees the changes the earlier ones made to the array. The other indices of
+        the part are evaluated once, before the loop."""
+        array, indices = node.set_declaration, []
+        if isinstance(array, IndexExpression) and isinstance(array.index, list):
+            array, indices = array.collection, array.index
         if not isinstance(array, Identifier) or not isinstance(
-            self.context.get_type(array.name), ArrayType
+            array_type := self.context.get_type(array.name), ArrayType
         ):
             return node
-        length = self.context.get_type(array.name).dimensions[0].value
-        index = Identifier(f"@loop_index_{self._next_loop_index}")
-        self._next_loop_index += 1
-        element = ClassicalDeclaration(node.type, node.identifier, IndexExpression(array, [index]))
-        return ForInLoop(
-            IntType(None),
-            index,
-            RangeDefinition(IntegerLiteral(0), IntegerLiteral(length - 1), None),
-            [element, *node.block],
+        lengths = [dimension.value for dimension in array_type.dimensions]
+        if len(indices) > len(lengths):
+            return node
+        indices = indices + [None] * (len(lengths) - len(indices))
+        walked = [
+            i
+            for i, index in enumerate(indices)
+            if index is None or isinstance(index, (RangeDefinition, DiscreteSet))
+        ]
+        if len(walked) != 1:
+            return node
+        [dimension] = walked
+        positions = self._walked_positions(indices[dimension], lengths[dimension])
+        if positions is None:
+            return node
+        loop_index = self._hidden_identifier()
+        element_indices = []
+        for i, index in enumerate(indices):
+            if i == dimension:
+                element_indices.append(loop_index)
+            elif isinstance(index, IntegerLiteral):
+                element_indices.append(index)
+            else:
+                fixed = self._hidden_identifier()
+                self.visit(ClassicalDeclaration(IntType(None), fixed, index))
+                element_indices.append(fixed)
+        element = ClassicalDeclaration(
+            node.type, node.identifier, IndexExpression(array, element_indices)
         )
+        return ForInLoop(IntType(None), loop_index, positions, [element, *node.block])
+
+    def _walked_positions(self, index, length: int) -> RangeDefinition | DiscreteSet | None:
+        """The positions of a dimension of the given length that an index walks: all of them for
+        no index, the range with its omitted bounds filled in, or the set; None if the sign of
+        the step of a range is not known before the loop."""
+        if index is None:
+            return RangeDefinition(IntegerLiteral(0), IntegerLiteral(length - 1), None)
+        if isinstance(index, DiscreteSet):
+            return index
+        step = self.visit(index.step) if index.step is not None else IntegerLiteral(1)
+        if not isinstance(step, IntegerLiteral):
+            return None
+        first, last = (0, length - 1) if step.value > 0 else (length - 1, 0)
+        return RangeDefinition(
+            index.start if index.start is not None else IntegerLiteral(first),
+            index.end if index.end is not None else IntegerLiteral(last),
+            index.step,
+        )
+
+    def _hidden_identifier(self) -> Identifier:
+        """A fresh name that no program can declare."""
+        identifier = Identifier(f"@loop_index_{self._next_loop_index}")
+        self._next_loop_index += 1
+        return identifier
 
     def _visit_for_loop(self, node: ForInLoop) -> None:
         self._uses_advanced_language_features = True

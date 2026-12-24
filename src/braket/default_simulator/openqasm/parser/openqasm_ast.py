@@ -1013,7 +1013,7 @@ class ForInLoop(Statement):
 
     type: ClassicalType
     identifier: Identifier
-    set_declaration: RangeDefinition | DiscreteSet | Identifier
+    set_declaration: RangeDefinition | DiscreteSet | Expression
     block: list[Statement]
 
 

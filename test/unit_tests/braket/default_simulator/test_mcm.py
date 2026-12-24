@@ -3523,6 +3523,37 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {(o["m"], o["acc"]) for o in result.outputs} == {(0, 127), (1, 128)}
 
+    def test_loop_over_part(self, simulator):
+        """A loop may walk an indexing expression: the one dimension of an array that the
+        indices leave, or a part of a register. The other indices are evaluated once, and the
+        elements of an array are read when the loop reaches them."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit q;
+        output bit m;
+        output int s;
+        output int t;
+        output int u;
+        h q;
+        m = measure q;
+        array[int, 2, 3] g = {{1, 2, 3}, {4, 5, 6}};
+        array[int, 3] h = {7, 8, 9};
+        bit[4] r = "0110";
+        int k = 1;
+        s = 0;
+        t = 0;
+        u = 0;
+        for int v in g[int(m)] { s = 10 * s + v; g[int(m), 2] = 9; }
+        for int v in g[k, 2:-1:0] { t = 10 * t + v; k = 0; }
+        for int v in h[{2, 0}] { t = 10 * t + v; }
+        for bit b in r[1:3] { u = 2 * u + int(b); }
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {(o["m"], o["s"], o["t"], o["u"]) for o in result.outputs} == {
+            (0, 129, 65497, 6),
+            (1, 459, 95497, 6),
+        }
+
     @pytest.mark.parametrize(
         "statements, expected",
         [
