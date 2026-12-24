@@ -28,7 +28,6 @@ nb.config.NUMBA_DEBUG = 0
 nb.config.WARNINGS = False
 nb.config.CAPTURED_ERRORS = "new_style"
 
-_NEG_CONTROL_SLICE = slice(None, 1)
 _CONTROL_SLICE = slice(1, None)
 _NO_CONTROL_SLICE = slice(None)
 
@@ -138,19 +137,24 @@ def multiply_matrix(
 
     control_state = control_state or (1,) * len(controls)
 
-    ctrl_slices = [_NO_CONTROL_SLICE] * len(state.shape)
+    # The controlled part, with the control axes indexed away. The gate kernels reshape their
+    # arguments and assume axes of length 2, so they get a contiguous copy of it, written back
+    # afterwards: on a strided view a reshape can copy, and the kernel writes into the copy.
+    ctrl_tuple = [slice(None)] * len(state.shape)
     for i, state_val in zip(controls, control_state):
-        ctrl_slices[i] = _NEG_CONTROL_SLICE if state_val == 0 else _CONTROL_SLICE
-    ctrl_tuple = tuple(ctrl_slices)
+        ctrl_tuple[i] = int(state_val)
+    ctrl_tuple = tuple(ctrl_tuple)
+    part_targets = tuple(t - sum(c < t for c in controls) for t in targets)
 
     np.copyto(out, state)
 
-    _, swap = _multiply_matrix(
-        state[ctrl_tuple], matrix, targets, out[ctrl_tuple], dispatcher, gate_type
+    part = np.ascontiguousarray(state[ctrl_tuple])
+    out[ctrl_tuple], _ = _multiply_matrix(
+        part, matrix, part_targets, np.empty_like(part), dispatcher, gate_type
     )
 
     if return_swap_info:
-        return out, swap
+        return out, True
     else:
         return out
 
