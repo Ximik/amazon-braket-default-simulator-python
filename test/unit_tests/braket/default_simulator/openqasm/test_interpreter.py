@@ -2363,6 +2363,24 @@ def test_builtin_functions():
     assert context.get_value("tan_result") == FloatLiteral(np.tan(1))
 
 
+def test_integer_power_with_a_negative_exponent():
+    """An integer power with a negative exponent is an integer: 1 / bᵏ rounded towards zero."""
+    qasm = """
+    int e = -1;
+    int a = 2 ** e * 4;
+    float b = float(2 ** -1);
+    int c = (-1) ** -3;
+    int d = 1 ** e;
+    int f = (-2) ** -2;
+    """
+    context = Interpreter().run(qasm)
+    assert context.get_value("a") == IntegerLiteral(0)
+    assert context.get_value("b") == FloatLiteral(0.0)
+    assert context.get_value("c") == IntegerLiteral(-1)
+    assert context.get_value("d") == IntegerLiteral(1)
+    assert context.get_value("f") == IntegerLiteral(0)
+
+
 def test_builtin_functions_symbolic():
     qasm = """
         input float x;
