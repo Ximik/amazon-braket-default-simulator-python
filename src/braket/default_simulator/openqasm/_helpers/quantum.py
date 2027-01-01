@@ -15,8 +15,6 @@ import numpy as np
 
 from ...gate_operations import GPhase
 from ..parser.openqasm_ast import (
-    BinaryExpression,
-    BinaryOperator,
     FloatLiteral,
     GateModifierName,
     Identifier,
@@ -38,23 +36,21 @@ def _negate(argument):
     return UnaryExpression(UnaryOperator["-"], argument)
 
 
-def _multiply(argument, factor):
-    """The product of a phase and the exponent of a pow modifier."""
-    if hasattr(argument, "value") and hasattr(factor, "value"):
-        return FloatLiteral(argument.value * factor.value)
-    return BinaryExpression(BinaryOperator["*"], argument, factor)
-
-
 def fold_phase_modifiers(phase: QuantumPhase) -> QuantumPhase:
-    """A quantum phase with its inv and pow modifiers folded into its argument, since
-    pow(k) @ gphase(γ) is gphase(kγ); its control modifiers are kept."""
-    argument = phase.argument
-    for mod in phase.modifiers:
-        if mod.modifier == GateModifierName.pow:
-            argument = _multiply(argument, mod.argument)
-    if is_inverted(phase):
-        argument = _negate(argument)
-    return QuantumPhase(get_ctrl_modifiers(phase.modifiers), argument, phase.qubits)
+    """A quantum phase with its inv modifiers folded into its argument; its control and pow
+    modifiers are kept, and pow raises its matrix to a power as for any other gate."""
+    argument = _negate(phase.argument) if is_inverted(phase) else phase.argument
+    modifiers = [mod for mod in phase.modifiers if mod.modifier != GateModifierName.inv]
+    return QuantumPhase(modifiers, argument, phase.qubits)
+
+
+def phase_power(phase: QuantumPhase) -> float:
+    """The power a phase whose inv modifiers are folded is raised to: the product of the
+    arguments of its pow modifiers."""
+    power = 1
+    for mod in get_pow_modifiers(phase.modifiers):
+        power *= mod.argument.value
+    return power
 
 
 def is_inverted(quantum_op: QuantumGate | QuantumPhase) -> bool:
@@ -80,14 +76,16 @@ def is_controlled(phase: QuantumPhase) -> bool:
 
 
 def convert_phase_to_gate(controlled_phase: QuantumPhase) -> list[QuantumStatement]:
-    """Convert a controlled quantum phase, whose inv and pow modifiers are folded, into a phase
-    gate on its last control qubit, controlled by the others. A phase controlled by the last
-    qubit being 0 is the phase, then the inverse phase when that qubit is 1."""
+    """Convert a controlled quantum phase, whose inv modifiers are folded, into a phase gate on
+    its last control qubit, controlled by the others and raised to the powers of the phase. A
+    phase controlled by the last qubit being 0 is the phase, then the inverse phase when that
+    qubit is 1."""
     ctrl_modifiers = get_ctrl_modifiers(controlled_phase.modifiers)
     last = ctrl_modifiers[-1]
     rest = ctrl_modifiers[:-1]
     if last.argument.value > 1:
         rest.append(QuantumGateModifier(last.modifier, IntegerLiteral(last.argument.value - 1)))
+    rest += get_pow_modifiers(controlled_phase.modifiers)
     argument = controlled_phase.argument
     qubits = controlled_phase.qubits
 

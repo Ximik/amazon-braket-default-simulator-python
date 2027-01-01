@@ -48,6 +48,7 @@ from ._helpers.functions import (
 from ._helpers.quantum import (
     convert_phase_to_gate,
     fold_phase_modifiers,
+    phase_power,
     get_ctrl_modifiers,
     get_pow_modifiers,
     is_controlled,
@@ -634,7 +635,7 @@ class Interpreter:
 
     @staticmethod
     def _expand_controlled_phase(phase: QuantumPhase) -> list[QuantumStatement]:
-        """A visited phase with its inv and pow modifiers folded, as statements of an inlined
+        """A visited phase with its inv modifiers folded, as statements of an inlined
         gate body: itself if it is not controlled, otherwise the gates it becomes."""
         if not is_controlled(phase):
             return [phase]
@@ -854,7 +855,7 @@ class Interpreter:
         node.modifiers = self.visit(node.modifiers)
         node = fold_phase_modifiers(node)
         if not is_controlled(node):
-            self.handle_phase(node.argument)
+            self.handle_phase(node.argument, power=phase_power(node))
             return
         for statement in convert_phase_to_gate(node):
             if isinstance(statement, QuantumGate):
@@ -1768,9 +1769,11 @@ class Interpreter:
             modifiers,
         )
 
-    def handle_phase(self, phase: FloatLiteral, qubits: Iterable[int] | None = None) -> None:
+    def handle_phase(
+        self, phase: FloatLiteral, qubits: Iterable[int] | None = None, power: float = 1
+    ) -> None:
         """Add quantum phase operation to the circuit"""
-        self.context.add_phase(phase, qubits)
+        self.context.add_phase(phase, qubits, power)
 
     @staticmethod
     def _condition_needs_visit(condition) -> bool:

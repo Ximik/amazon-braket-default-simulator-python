@@ -1265,9 +1265,10 @@ class GPhase(GateOperation):
     Global phase operation for OpenQASM simulator
     """
 
-    def __init__(self, targets: Sequence[int], angle: float):
+    def __init__(self, targets: Sequence[int], angle: float, power: float = 1):
         super().__init__(
             targets=targets,
+            power=power,
         )
         angle_float = float(angle)
         self._exp = np.exp(angle_float * 1j) * np.eye(2 ** len(self._targets), dtype=complex)

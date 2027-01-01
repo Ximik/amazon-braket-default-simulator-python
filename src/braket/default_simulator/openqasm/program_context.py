@@ -979,20 +979,22 @@ class AbstractProgramContext(ABC):
         self,
         phase: FloatLiteral,
         qubits: list[Identifier | IndexedIdentifier] | None = None,
+        power: float = 1,
     ) -> None:
         """Add quantum phase instruction to the circuit"""
         # if targets overlap, duplicates will be ignored
         target = set(sum((self.get_qubits(q) for q in qubits), ())) if qubits else []
-        self.add_phase_instruction(target, phase.value)
+        self.add_phase_instruction(target, phase.value, power)
 
     @abstractmethod
-    def add_phase_instruction(self, target, phase_value):
+    def add_phase_instruction(self, target, phase_value, power=1):
         """
         Add phase instruction to the circuit
 
         Args:
             target (int or list[int]): The target qubit or qubits to which the phase instruction is applied
             phase_value (float): The phase value to be applied
+            power (float): The power the phase is raised to
         """
 
     def add_builtin_gate(
@@ -1868,8 +1870,8 @@ class ProgramContext(AbstractProgramContext):
         else:
             self._circuit.add_instruction(instruction)
 
-    def add_phase_instruction(self, target: tuple[int], phase_value: int):
-        self._add_instruction(GPhase(target, phase_value), target)
+    def add_phase_instruction(self, target: tuple[int], phase_value: int, power: float = 1):
+        self._add_instruction(GPhase(target, phase_value, power), target)
 
     def add_gate_instruction(
         self, gate_name: str, target: tuple[int, ...], params, ctrl_modifiers: list[int], power: int
