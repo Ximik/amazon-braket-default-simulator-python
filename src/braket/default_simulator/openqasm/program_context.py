@@ -1509,11 +1509,17 @@ class ProgramContext(AbstractProgramContext):
         return bool(self._active_path_indices)
 
     def resume_broken(self) -> None:
-        frame = self._control_frames[-1]
-        for path_idx in frame.broken:
+        self._active_path_indices = self._active_path_indices + self._take_broken(
+            self._control_frames[-1]
+        )
+
+    def _take_broken(self, frame: _ControlFrame) -> list[int]:
+        """Remove the paths that left a loop by ``break`` from its control frame, back at the
+        frame number around the loop body."""
+        broken, frame.broken = frame.broken, []
+        for path_idx in broken:
             self._paths[path_idx].exit_frame(frame.outer_depth)
-        self._active_path_indices = self._active_path_indices + frame.broken
-        frame.broken = []
+        return broken
 
     def resume_ended(self) -> None:
         self._active_path_indices = self._active_path_indices + self._ended_path_indices
@@ -2352,8 +2358,8 @@ class ProgramContext(AbstractProgramContext):
             # inner branching); continue iterating only with surviving paths
             # and those that left the body by `continue`.
             looping_paths = self._active_path_indices + frame.continued
-            broken_paths += frame.broken
-            frame.continued, frame.broken = [], []
+            broken_paths += self._take_broken(frame)
+            frame.continued = []
             step += 1
 
         # All paths have completed the loop. Restore them and exit the frame.
@@ -2411,8 +2417,8 @@ class ProgramContext(AbstractProgramContext):
                 return
 
             continue_paths = self._active_path_indices + frame.continued
-            exited_paths += frame.broken
-            frame.continued, frame.broken = [], []
+            exited_paths += self._take_broken(frame)
+            frame.continued = []
 
         self._active_path_indices = continue_paths + exited_paths
         self._exit_frame_for_active_paths()

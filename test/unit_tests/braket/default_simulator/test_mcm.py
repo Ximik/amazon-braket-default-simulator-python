@@ -6983,3 +6983,82 @@ class TestShortCircuitBranchingCall:
         """
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert {tuple(o["a"]) for o in result.outputs} == {(0, 0), (1, 0)}
+
+
+class TestLoopBodyScope:
+    @pytest.mark.parametrize(
+        "loop, expected",
+        [
+            ("while (k < 2) { k += j; int j = 7; }", {(1, 2)}),
+            ("h q; b = measure q; while (k < 2) { k += j; int j = 7; }", {(1, 2)}),
+            (
+                "h q; b = measure q; if (b) { k = 0; } while (k < 2) { k += j; int j = 7; }",
+                {(1, 2)},
+            ),
+            ("h q; b = measure q; while (k < 1 + b) { k += j; int j = 7; }", {(1, 1), (1, 2)}),
+            (
+                "h q; b = measure q; for int i in [0:b] { k += j; int j = 7; }",
+                {(1, 1), (1, 2)},
+            ),
+            (
+                "while (k < 3) { int j = 7; k += 1; if (k == 1) { continue; } if (k == 2) { break; } }",
+                {(1, 2)},
+            ),
+            (
+                "h q; b = measure q; while (k < 3 + b) "
+                "{ int j = 7; k += 1; if (k == 1) { continue; } if (k == 2 + b) { break; } }",
+                {(1, 2), (1, 3)},
+            ),
+            (
+                "h q; b = measure q; for int i in [0:2 + b] "
+                "{ int j = 7; k += 1; if (k == 1) { continue; } if (k == 2 + b) { break; } }",
+                {(1, 2), (1, 3)},
+            ),
+            (
+                "while (k < 3) { int j = 7; k += 1; reset q; h q; b = measure q; if (b) { break; } }",
+                {(1, 1), (1, 2), (1, 3)},
+            ),
+            (
+                "b = 1; while (b) { int j = 7; k += 1; reset q; h q; b = measure q; "
+                "if (k == 3) { break; } }",
+                {(1, 1), (1, 2), (1, 3)},
+            ),
+        ],
+    )
+    def test_declaration_in_loop_body_is_local_to_the_iteration(self, simulator, loop, expected):
+        """A variable declared in the body of a loop shadows the outer one until the end of the
+        iteration, also where paths leave the iteration by break or continue."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit q;
+        bit b;
+        output int j;
+        output int k;
+        j = 1;
+        k = 0;
+        {loop}
+        {{ int j = 9; }}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=200)
+        assert {(o["j"], o["k"]) for o in result.outputs} == expected
+
+    def test_declaration_after_loop_left_by_break(self, simulator):
+        """A path that leaves a loop by break is back in the scope around the loop."""
+        qasm = """
+        OPENQASM 3.0;
+        qubit q;
+        bit b;
+        output int k;
+        k = 0;
+        h q;
+        b = measure q;
+        if (true) {
+            while (k < 2 + b) { int t = 7; k += 1; if (b) { break; } }
+            int u = 5;
+            k += u;
+        }
+        int u = 10;
+        k += u;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=200)
+        assert {o["k"] for o in result.outputs} == {17, 16}

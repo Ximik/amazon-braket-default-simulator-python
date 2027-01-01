@@ -3270,6 +3270,21 @@ def test_for_loop_continue():
     assert context.get_value("x") == IntegerLiteral(4)
 
 
+def test_while_loop_body_scope():
+    """The body of a while loop has a scope of its own in each iteration."""
+    qasm = """
+    int[8] i = 0;
+    int[8] j = 1;
+    while (i < 2) {
+        i += j;
+        int[8] j = 7;
+    }
+    """
+    context = Interpreter().run(qasm)
+    assert context.get_value("i") == IntegerLiteral(2)
+    assert context.get_value("j") == IntegerLiteral(1)
+
+
 def test_while_loop_break():
     qasm = """
     int[8] x = 0;

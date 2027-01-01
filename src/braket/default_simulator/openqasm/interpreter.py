@@ -1231,7 +1231,7 @@ class Interpreter:
                     node.set_declaration, node.identifier.name, node.type
                 )
                 for _ in gen:
-                    self._visit_loop_body(node.block)
+                    self._visit_scoped_loop_body(node.block)
         else:
             index = self.visit(node.set_declaration)
             index_values = (
@@ -1286,6 +1286,13 @@ class Interpreter:
             pass
         return True
 
+    def _visit_scoped_loop_body(self, block) -> bool:
+        """Visit one iteration of a loop body in a scope of its own and resume the paths that
+        continue; False if no path goes on with the loop."""
+        with self.context.enter_scope():
+            going_on = self._visit_loop_body(block)
+            return self.context.resume_continued() and going_on
+
     @visit.register
     def _(self, node: WhileLoop) -> None:
         escapes = self._escapes
@@ -1314,8 +1321,7 @@ class Interpreter:
                         f"While loop exceeded {_MAX_LOOP_ITERATIONS} iterations "
                         f"during static unrolling. The loop condition may never become false."
                     )
-                going_on = self._visit_loop_body(node.block)
-                if not (self.context.resume_continued() and going_on):
+                if not self._visit_scoped_loop_body(node.block):
                     return
 
             def refresh_condition():
@@ -1340,13 +1346,12 @@ class Interpreter:
                     f"While loop exceeded {_MAX_LOOP_ITERATIONS} iterations "
                     f"during static unrolling. The loop condition may never become false."
                 )
-            going_on = self._visit_loop_body(node.block)
-            if not (self.context.resume_continued() and going_on):
+            if not self._visit_scoped_loop_body(node.block):
                 return
 
         for _ in self.context.evaluate_while_condition(node.while_condition):
-            self._visit_loop_body(node.block)
-            if refresh_condition is not None and self.context.resume_continued():
+            going_on = self._visit_scoped_loop_body(node.block)
+            if refresh_condition is not None and going_on:
                 refresh_condition()
 
     @visit.register
