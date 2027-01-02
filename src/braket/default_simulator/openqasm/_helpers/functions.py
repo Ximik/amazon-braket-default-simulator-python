@@ -39,6 +39,15 @@ def _shift_bits(x: ArrayLiteral, k: int) -> ArrayLiteral:
     return ArrayLiteral(zeros + x.values[: max(n + k, 0)])
 
 
+def _integer_power(x: int, y: int) -> int:
+    """Integer power, rounded towards zero for a negative exponent: 0 unless x is 1 or -1."""
+    if y >= 0:
+        return x**y
+    if x == 0:
+        raise ZeroDivisionError("0 cannot be raised to a negative power")
+    return x**-y if abs(x) == 1 else 0
+
+
 operator_maps = {
     IntegerLiteral: {
         # returns int
@@ -47,7 +56,9 @@ operator_maps = {
         getattr(BinaryOperator, "*"): lambda x, y: IntegerLiteral(x.value * y.value),
         getattr(BinaryOperator, "/"): lambda x, y: IntegerLiteral(x.value // y.value),
         getattr(BinaryOperator, "%"): lambda x, y: IntegerLiteral(x.value % y.value),
-        getattr(BinaryOperator, "**"): lambda x, y: IntegerLiteral(x.value**y.value),
+        getattr(BinaryOperator, "**"): lambda x, y: IntegerLiteral(
+            _integer_power(x.value, y.value)
+        ),
         getattr(UnaryOperator, "-"): lambda x: IntegerLiteral(-x.value),
         # returns bool
         getattr(BinaryOperator, ">"): lambda x, y: BooleanLiteral(x.value > y.value),
