@@ -1343,12 +1343,53 @@ class AbstractProgramContext(ABC):
         """
 
 
+    @contextmanager
+    def subroutine_scope(self):
+        """Track the paths that return from the innermost subroutine."""
+        yield
+
+    def handle_return(self) -> bool:
+        """Called by the interpreter when a return statement is executed.
+
+        Returns:
+            bool: Whether the paths that return are suspended, so that the others go on.
+        """
+        return False
+
+    def handle_end(self) -> bool:
+        """Called by the interpreter when an end statement is executed.
+
+        Returns:
+            bool: Whether the paths that end are suspended, so that the others go on.
+        """
+        return False
+
+    def resume_ended(self) -> None:
+        """Called at the end of the program, to keep the results of the paths that ended it."""
+
+
 class _BreakSignal(Exception):
     """Internal signal raised when a BreakStatement is encountered during branched execution."""
 
 
 class _ContinueSignal(Exception):
     """Internal signal raised when a ContinueStatement is encountered during branched execution."""
+
+
+class _ReturnSignal(Exception):
+    """Internal signal raised when a ReturnStatement is executed."""
+
+    def __init__(self, suspended: bool):
+        super().__init__()
+        self.suspended = suspended
+
+
+class _EndSignal(Exception):
+    """Internal signal raised when an EndStatement is executed."""
+
+    def __init__(self, suspended: bool):
+        super().__init__()
+        self.suspended = suspended
 
 
 class ProgramContext(AbstractProgramContext):
@@ -1376,6 +1417,9 @@ class ProgramContext(AbstractProgramContext):
         # must not execute the remaining body, but still contribute shots.
         self._loop_paths: list[tuple[list[int], list[int]]] = []
         self._scope_loop_path_starts: list[tuple[list[int], int, list[int], int]] = []
+        # For each active subroutine, the frame of its body and the paths that returned.
+        self._subroutine_paths: list[tuple[int, list[int]]] = []
+        self._ended_paths: list[int] = []
 
     @contextmanager
     def loop_scope(self):
@@ -1424,6 +1468,39 @@ class ProgramContext(AbstractProgramContext):
         self._loop_paths[-1][1].extend(self._active_path_indices)
         self._active_path_indices = []
         return True
+
+    @contextmanager
+    def subroutine_scope(self):
+        returned_paths = []
+        frame = self._paths[self._active_path_indices[0]].frame_number
+        self._subroutine_paths.append((frame, returned_paths))
+        try:
+            yield
+        finally:
+            self._active_path_indices.extend(returned_paths)
+            self._subroutine_paths.pop()
+
+    def handle_return(self) -> bool:
+        if self._is_branched:
+            self._suspend_active_paths(*self._subroutine_paths[-1])
+        return self._is_branched
+
+    def handle_end(self) -> bool:
+        if self._is_branched:
+            self._suspend_active_paths(0, self._ended_paths)
+        return self._is_branched
+
+    def _suspend_active_paths(self, frame: int, suspended: list[int]) -> None:
+        """Unwind the active paths to a frame at once, since the scopes that they leave unwind
+        only the paths that are still active, and suspend them."""
+        for path_idx in self._active_path_indices:
+            self._paths[path_idx].exit_frame(frame)
+        suspended.extend(self._active_path_indices)
+        self._active_path_indices = []
+
+    def resume_ended(self) -> None:
+        self._active_path_indices.extend(self._ended_paths)
+        self._ended_paths = []
 
     def push_scope(self) -> None:
         super().push_scope()

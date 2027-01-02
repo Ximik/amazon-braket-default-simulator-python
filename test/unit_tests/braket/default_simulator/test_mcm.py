@@ -6054,3 +6054,47 @@ class TestBranchedSubroutineQubitArguments:
         """
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         assert result.outputs == [{"c": expected}] * 100
+
+
+RETURNS_ON_ONE_PATH = """
+def f(qubit p) -> int[8] {
+    bit b = measure p;
+    for int i in [0:3] { if (b) { if (i == 1) { return 5; } } }
+    return 7;
+}
+qubit q;
+h q;
+output int[8] r;
+r = f(q);
+"""
+
+ENDS_ON_ONE_PATH = """
+def f(qubit p) { bit b = measure p; if (b) { end; } }
+qubit q;
+output int[8] r;
+r = 1;
+h q;
+f(q);
+r = 2;
+"""
+
+
+@pytest.mark.parametrize(
+    "source, expected", [(RETURNS_ON_ONE_PATH, {5, 7}), (ENDS_ON_ONE_PATH, {1, 2})]
+)
+def test_return_and_end_leave_on_their_paths(source, expected):
+    result = StateVectorSimulator().run_openqasm(OpenQASMProgram(source=source), shots=200)
+    assert len(result.outputs) == 200
+    assert {output["r"] for output in result.outputs} == expected
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "qubit q; int[8] r = 1; end; r = 2;",
+        "def f() { end; } int[8] r = 1; f(); r = 2;",
+        "int[8] r = 1; for int i in [0:3] { if (i == 1) { end; } r = i + 1; }",
+    ],
+)
+def test_end_without_measurement(source):
+    assert Interpreter().run(source).get_value("r").value == 1

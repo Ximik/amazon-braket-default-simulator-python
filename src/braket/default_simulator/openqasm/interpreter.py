@@ -80,6 +80,7 @@ from .parser.openqasm_ast import (
     ConstantDeclaration,
     ContinueStatement,
     DiscreteSet,
+    EndStatement,
     Expression,
     ExpressionStatement,
     FloatLiteral,
@@ -124,6 +125,8 @@ from .program_context import (
     QubitTable,
     _BreakSignal,
     _ContinueSignal,
+    _EndSignal,
+    _ReturnSignal,
 )
 
 _EVALUABLE = (
@@ -170,6 +173,8 @@ class Interpreter:
         self._input_names: set[str] = set()
         self._output_names: set[str] = set()
         self._expression_temporaries: list[str] = []
+        # The values returned so far by each active subroutine call, with their paths.
+        self._returned_values: list[list] = []
         self._next_expression_temporary = 0
 
     def build_circuit(
@@ -192,7 +197,11 @@ class Interpreter:
         self._uses_advanced_language_features = False
         self._input_names = set()
         self._output_names = set()
-        self.visit(parse(source))
+        try:
+            self.visit(parse(source))
+        except _EndSignal:
+            pass
+        self.context.resume_ended()
         if self._warn_advanced_features and self._uses_advanced_language_features:
             self.logger.warning(
                 "This program uses OpenQASM language features that may "
@@ -881,6 +890,9 @@ class Interpreter:
                 except _ContinueSignal:
                     if not self.context.handle_loop_continue():
                         raise
+                except (_ReturnSignal, _EndSignal) as signal:
+                    if not signal.suspended:
+                        raise
         else:
             condition = cast_to(BooleanLiteral, self.visit(node.condition))
             if condition.value:
@@ -1016,6 +1028,9 @@ class Interpreter:
                 return False
         except _ContinueSignal:
             self.context.handle_loop_continue()
+        except (_ReturnSignal, _EndSignal) as signal:
+            if not signal.suspended:
+                raise
         finally:
             self.context.finish_loop_iteration()
         return True
@@ -1027,6 +1042,10 @@ class Interpreter:
     @visit.register
     def _(self, node: ContinueStatement) -> None:
         raise _ContinueSignal()
+
+    @visit.register
+    def _(self, node: EndStatement) -> None:
+        raise _EndSignal(self.context.handle_end())
 
     @visit.register
     def _(self, node: AliasStatement) -> None:
@@ -1111,6 +1130,9 @@ class Interpreter:
         for _ in self.context.iter_classical_scopes(node.arguments):
             arguments = self.visit(deepcopy(node.arguments))
             values.extend(self._call_subroutine(function_def, node.arguments, arguments))
+        if not self.context.has_active_loop_paths:
+            # The program ended on every path.
+            raise _EndSignal(suspended=True)
         return self._expression_result(values) if values else None
 
     def _call_subroutine(self, function_def, argument_nodes, arguments):
@@ -1130,14 +1152,20 @@ class Interpreter:
                     qubit_name = get_identifier_name(arg_defined.name)
                     self.context.declare_qubit_alias(qubit_name, arg_passed)
 
-            for statement in deepcopy(function_def.body):
-                if isinstance(statement, ReturnStatement):
-                    if statement.expression is not None:
-                        with self._expression_scope():
-                            expression = self._prepare_expression(statement.expression)
-                            returned_values = self._expression_values(expression)
-                    break
-                self.visit(statement)
+            self._returned_values.append(returned_values)
+            try:
+                with self.context.subroutine_scope():
+                    try:
+                        self.visit(deepcopy(function_def.body))
+                    except _ReturnSignal:
+                        pass
+                    except _EndSignal as signal:
+                        if not signal.suspended:
+                            raise
+            finally:
+                self._returned_values.pop()
+            if not self.context.has_active_loop_paths:
+                return []
 
             for arg_passed, arg_defined in zip(argument_nodes, function_def.arguments):
                 if isinstance(arg_defined, ClassicalArgument) and isinstance(
@@ -1310,9 +1338,13 @@ class Interpreter:
         )
 
     @visit.register
-    def _(self, node: ReturnStatement) -> QASMNode | None:
+    def _(self, node: ReturnStatement) -> None:
         self._uses_advanced_language_features = True
-        return self.visit(node.expression)
+        if node.expression is not None:
+            with self._expression_scope():
+                expression = self._prepare_expression(node.expression)
+                self._returned_values[-1].extend(self._expression_values(expression))
+        raise _ReturnSignal(self.context.handle_return())
 
     @visit.register
     def _(self, node: SizeOf) -> IntegerLiteral:
