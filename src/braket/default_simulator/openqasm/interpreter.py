@@ -390,8 +390,12 @@ class Interpreter:
         return UnaryExpression(node.op, expression)
 
     @visit.register
-    def _(self, node: Cast) -> LiteralType:
-        return cast_to(node.type, self.visit(node.argument))
+    def _(self, node: Cast) -> LiteralType | Cast:
+        argument = self.visit(node.argument)
+        if isinstance(argument, (BinaryExpression, Cast, FunctionCall, Identifier, UnaryExpression)):
+            # In a gate definition the argument may read the gate's parameters.
+            return Cast(node.type, argument)
+        return cast_to(node.type, argument)
 
     @visit.register(BooleanLiteral)
     @visit.register(IntegerLiteral)

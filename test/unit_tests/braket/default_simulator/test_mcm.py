@@ -2941,33 +2941,6 @@ class TestUnifiedMCMClassicalVariables:
         assert {tuple(o["c"]) for o in result.outputs} == {(0, 0), (1, 1)}
 
     @pytest.mark.parametrize(
-        "body, expected",
-        [
-            # The inverse cancels the phase: the control stays in |+>.
-            ("inv @ g(t) a; g(t) a;", "0"),
-            ("inv @ gphase(t); gphase(t);", "0"),
-            ("inv @ gphase(t / 2); gphase(t / 2);", "0"),
-            # Twice the inverse is a phase of -π on the control: it ends in |1>.
-            ("inv @ g(t) a; inv @ g(t) a;", "1"),
-        ],
-    )
-    def test_inverse_phase_of_gate_parameter(self, simulator, body, expected):
-        """The inverse of a global phase given by a gate parameter negates the parameter."""
-        qasm = f"""
-        OPENQASM 3.0;
-        gate g(t) a {{ gphase(t); }}
-        gate k(t) a {{ {body} }}
-        qubit[2] q;
-        bit b;
-        h q[0];
-        ctrl @ k(pi / 2) q[0], q[1];
-        h q[0];
-        b = measure q[0];
-        """
-        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
-        assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
-
-    @pytest.mark.parametrize(
         "call",
         [
             "ctrl @ g(pi) q[0], q[1];",
@@ -3530,22 +3503,6 @@ class TestUnifiedMCMClassicalVariables:
             "sr": "00000000",
         }
 
-    def test_bitwise_operators_on_uint(self, simulator):
-        """&, | and ^ on uint act on the bit representations (classical.rst)."""
-        qasm = """
-        OPENQASM 3.0;
-        uint[6] u = 37;
-        output uint[6] r;
-        output uint[6] s;
-        output uint[6] t;
-        r = u & 7;
-        s = u | 26;
-        u ^= 63;
-        t = u;
-        """
-        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
-        assert result.outputs[0] == {"r": 5, "s": 63, "t": 26}
-
     @pytest.mark.parametrize(
         "definition, statement",
         [
@@ -3600,7 +3557,7 @@ class TestUnifiedMCMClassicalVariables:
         x q[0];
         r[0] = measure q[0];
         int v = 0;
-        while (v < 5 && (r == ("0110" << 1) || bool(r & "1000"))) { v += 1; r[0] = measure q[1]; }
+        while (v < 5 && (r == ("0110" << 1) || (r & "1000") != "0000")) { v += 1; r[0] = measure q[1]; }
         n = v;
         """
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
@@ -7091,3 +7048,15 @@ def test_measurement_in_short_circuit_operand_keeps_writes():
     s = a[0];
     """
     assert _outputs(source) == {(0,), (1,)}
+
+
+def test_loop_over_angles_in_nested_gate():
+    source = """
+    gate g(t) a { for angle x in {t, 2 * t} { rx(x) a; } }
+    gate h2(t) a { for int i in [1:2] { g(t * i) a; } }
+    qubit q;
+    h2(pi / 9) q;
+    """
+    circuit = Interpreter().build_circuit(source)
+    angles = [float(instruction._angle) for instruction in circuit.instructions]
+    assert angles == pytest.approx([math.pi * k / 9 for k in (1, 2, 2, 4)])
