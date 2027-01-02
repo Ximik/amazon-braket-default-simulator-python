@@ -1184,7 +1184,7 @@ class Unitary(GateOperation):
             power=power,
         )
         clone = np.array(matrix, dtype=complex)
-        check_matrix_dimensions(clone, self._targets)
+        check_matrix_dimensions(clone, self._targets[len(self._ctrl_modifiers) :])
         check_unitary(clone)
         self._matrix = clone
 

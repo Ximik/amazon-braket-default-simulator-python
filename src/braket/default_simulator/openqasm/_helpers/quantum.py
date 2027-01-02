@@ -13,6 +13,9 @@
 
 from copy import deepcopy
 
+import numpy as np
+
+from ...gate_operations import GPhase
 from ..parser.openqasm_ast import (
     FloatLiteral,
     GateModifierName,
@@ -153,3 +156,49 @@ def modify_body(
         s.modifiers = ctrl_modifiers + pow_modifiers + s.modifiers
         s.qubits = ctrl_qubits + s.qubits
     return body
+
+
+def needs_matrix_power(
+    body: list[QuantumStatement], modifiers: list[QuantumGateModifier]
+) -> bool:
+    """Whether the power of a gate with this body can only be computed from its matrix: the
+    exponent is not an integer, and more than one statement of the body is a gate."""
+    power = 1
+    for mod in get_pow_modifiers(modifiers):
+        power *= mod.argument.value
+    gates = sum(isinstance(s, QuantumGate) or is_controlled(s) for s in body)
+    return gates > 1 and _as_integer(power) is None
+
+
+def operations_matrix(operations: list, qubits: tuple[int, ...]) -> np.ndarray:
+    """The unitary of a sequence of gate and phase operations on ``qubits``, the first of them
+    the most significant."""
+    position = {qubit: i for i, qubit in enumerate(qubits)}
+    count = len(qubits)
+    total = np.eye(2**count, dtype=complex)
+    for operation in operations:
+        if isinstance(operation, GPhase):
+            total = operation.matrix[0, 0] * total
+            continue
+        num_ctrl = len(operation.control_state)
+        controls = [position[q] for q in operation.targets[:num_ctrl]]
+        targets = [position[q] for q in operation.targets[num_ctrl:]]
+        matrix = operation.matrix
+        full = np.zeros((2**count, 2**count), dtype=complex)
+        for column in range(2**count):
+            bits = [(column >> (count - 1 - i)) & 1 for i in range(count)]
+            if any(bits[c] != state for c, state in zip(controls, operation.control_state)):
+                full[column, column] = 1
+                continue
+            sub = 0
+            for t in targets:
+                sub = 2 * sub + bits[t]
+            for row in range(2 ** len(targets)):
+                for k, t in enumerate(targets):
+                    bits[t] = (row >> (len(targets) - 1 - k)) & 1
+                index = 0
+                for bit in bits:
+                    index = 2 * index + bit
+                full[index, column] += matrix[row, sub]
+        total = full @ total
+    return total

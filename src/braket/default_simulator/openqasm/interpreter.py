@@ -55,6 +55,8 @@ from ._helpers.quantum import (
     is_inverted,
     is_power_known,
     modify_body,
+    needs_matrix_power,
+    operations_matrix,
 )
 from .circuit import Circuit
 from .parser.openqasm_ast import (
@@ -586,8 +588,11 @@ class Interpreter:
                 statement.modifiers = self.visit(statement.modifiers)
                 statement.qubits = self.visit(statement.qubits)
                 if self.context.is_builtin_gate(gate_name) or (
-                    not is_power_known(statement.modifiers)
-                    and len(self.context.get_gate_definition(gate_name).body) > 1
+                    len(body := self.context.get_gate_definition(gate_name).body) > 1
+                    and (
+                        not is_power_known(statement.modifiers)
+                        or needs_matrix_power(body, statement.modifiers)
+                    )
                 ):
                     # A power set by a parameter repeats the gate's body once the
                     # parameter is known, so the gate is inlined when it is called.
@@ -728,6 +733,10 @@ class Interpreter:
                 qubits,
                 modifiers,
             )
+        elif needs_matrix_power(self.context.get_gate_definition(gate_name).body, modifiers):
+            # One path at a time, so that each instruction of the body is captured once.
+            for _ in self.context.iter_classical_scopes(arguments):
+                self._apply_gate_power(node, arguments, modifiers, qubits)
         else:
             with self.context.enter_scope():
                 gate_def = self.context.get_gate_definition(gate_name)
@@ -765,6 +774,38 @@ class Interpreter:
                     else:  # QuantumPhase
                         phase = self.visit(statement.argument)
                         self.handle_phase(phase, qubits)
+
+    def _apply_gate_power(
+        self,
+        node: QuantumGate,
+        arguments: list,
+        modifiers: list[QuantumGateModifier],
+        qubits: list[Identifier | IndexedIdentifier],
+    ) -> None:
+        """Applies a user-defined gate with a fractional power on the active path, as the power of
+        the matrix of its body."""
+        ctrl_modifiers = get_ctrl_modifiers(modifiers)
+        num_ctrl = sum(mod.argument.value for mod in ctrl_modifiers)
+        ctrl_qubits = qubits[:num_ctrl]
+        gate_qubits = qubits[num_ctrl:]
+        inv_modifiers = [mod for mod in modifiers if mod.modifier == GateModifierName.inv]
+        base = QuantumGate(inv_modifiers, node.name, node.arguments, gate_qubits)
+        with self.context.capture_instructions() as operations:
+            self._apply_gate(base, arguments, inv_modifiers, gate_qubits)
+        gate_targets = sum((self.context.get_qubits(q) for q in gate_qubits), ())
+        ctrl_targets = sum((self.context.get_qubits(q) for q in ctrl_qubits), ())
+        power = 1
+        for mod in get_pow_modifiers(modifiers):
+            power *= mod.argument.value
+        ctrl_state = []
+        for mod in ctrl_modifiers:
+            ctrl_state += [int(mod.modifier == GateModifierName.ctrl)] * mod.argument.value
+        self.context.add_custom_unitary(
+            operations_matrix(operations, gate_targets),
+            ctrl_targets + gate_targets,
+            ctrl_state,
+            power,
+        )
 
     @visit.register
     def _(self, node: QuantumPhase) -> None:
