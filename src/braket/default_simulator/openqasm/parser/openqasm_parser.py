@@ -97,7 +97,9 @@ def parse(input_: str, *, permissive=False) -> ast.Program:
 def get_span(node: ParserRuleContext | TerminalNode) -> ast.Span:
     """Get the span of a node"""
     if isinstance(node, ParserRuleContext):
-        return ast.Span(node.start.line, node.start.column, node.stop.line, node.stop.column)
+        # A rule that matched no token, such as a program without statements, has no stop.
+        stop = node.stop or node.start
+        return ast.Span(node.start.line, node.start.column, stop.line, stop.column)
     else:
         return ast.Span(node.symbol.line, node.symbol.start, node.symbol.line, node.symbol.stop)
 
@@ -190,7 +192,7 @@ class QASMNodeVisitor(qasm3ParserVisitor):
     def visitProgram(self, ctx: qasm3Parser.ProgramContext):
         with self._push_context(ctx):
             version = ctx.version().VersionSpecifier().getText() if ctx.version() else None
-            statements = [self.visit(statement) for statement in ctx.statement()]
+            statements = [self._visit_scope_item(item) for item in ctx.statementOrScope()]
             return ast.Program(statements=statements, version=version)
 
     @span
@@ -209,7 +211,14 @@ class QASMNodeVisitor(qasm3ParserVisitor):
         )
 
     def visitScope(self, ctx: qasm3Parser.ScopeContext) -> list[ast.Statement]:
-        return [self.visit(statement) for statement in ctx.statement()]
+        return [self._visit_scope_item(item) for item in ctx.statementOrScope()]
+
+    def _visit_scope_item(self, ctx: qasm3Parser.StatementOrScopeContext) -> ast.Statement:
+        """A statement of a program or a scope, where a scope is a compound statement."""
+        if not ctx.scope():
+            return self.visit(ctx.statement())
+        with self._push_scope(ctx):
+            return ast.CompoundStatement(statements=self.visit(ctx.scope()))
 
     @span
     def visitPragma(self, ctx: qasm3Parser.PragmaContext):
@@ -396,12 +405,12 @@ class QASMNodeVisitor(qasm3ParserVisitor):
         elif ctx.rangeExpression():
             set_declaration = self.visit(ctx.rangeExpression())
         else:
-            set_declaration = _visit_identifier(ctx.Identifier(1))
+            set_declaration = self.visit(ctx.expression())
         with self._push_scope(ctx):
             block = self.visit(ctx.body)
         return ast.ForInLoop(
             type=self.visit(ctx.scalarType()),
-            identifier=_visit_identifier(ctx.Identifier(0)),
+            identifier=_visit_identifier(ctx.Identifier()),
             set_declaration=set_declaration,
             block=block,
         )
@@ -524,6 +533,13 @@ class QASMNodeVisitor(qasm3ParserVisitor):
         return ast.QuantumReset(qubits=self.visit(ctx.gateOperand()))
 
     @span
+    def visitNopStatement(self, ctx: qasm3Parser.NopStatementContext):
+        operands = ctx.gateOperandList()
+        return ast.QuantumNop(
+            operands=[self.visit(operand) for operand in operands.gateOperand()] if operands else []
+        )
+
+    @span
     def visitReturnStatement(self, ctx: qasm3Parser.ReturnStatementContext):
         if not self._in_subroutine():
             _raise_from_context(ctx, "'return' statement outside subroutine")
@@ -534,6 +550,23 @@ class QASMNodeVisitor(qasm3ParserVisitor):
         else:
             expression = None
         return ast.ReturnStatement(expression=expression)
+
+    @span
+    def visitSwitchStatement(self, ctx: qasm3Parser.SwitchStatementContext):
+        target = self.visit(ctx.expression())
+        cases = []
+        default = None
+        for case in ctx.switchCaseItem():
+            if default is not None:
+                _raise_from_context(case, "a case after 'default'")
+            with self._push_scope(case):
+                body = self.visit(case.scope())
+            if case.CASE():
+                values = [self.visit(value) for value in case.expressionList().expression()]
+                cases.append((values, body))
+            else:
+                default = body
+        return ast.SwitchStatement(target=target, cases=cases, default=default)
 
     @span
     def visitWhileStatement(self, ctx: qasm3Parser.WhileStatementContext):
@@ -822,11 +855,7 @@ class QASMNodeVisitor(qasm3ParserVisitor):
             )
         elif ctx.arrayReferenceType():
             array_ctx = ctx.arrayReferenceType()
-            access = (
-                ast.AccessControl.const
-                if array_ctx.CONST() or array_ctx.READONLY()
-                else ast.AccessControl.mutable
-            )
+            access = ast.AccessControl.mutable if array_ctx.MUTABLE() else ast.AccessControl.const
             base_type = self.visit(array_ctx.scalarType())
             dimensions = (
                 self.visit(array_ctx.expression())
@@ -850,11 +879,7 @@ class QASMNodeVisitor(qasm3ParserVisitor):
             type_ = self.visit(ctx.scalarType())
         else:
             array_ctx = ctx.arrayReferenceType()
-            access = (
-                ast.AccessControl.const
-                if array_ctx.CONST() or array_ctx.READONLY()
-                else ast.AccessControl.mutable
-            )
+            access = ast.AccessControl.mutable if array_ctx.MUTABLE() else ast.AccessControl.const
             base_type = self.visit(array_ctx.scalarType())
             dimensions = (
                 self.visit(array_ctx.expression())

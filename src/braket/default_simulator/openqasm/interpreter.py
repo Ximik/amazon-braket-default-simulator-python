@@ -65,6 +65,7 @@ from .parser.openqasm_ast import (
     ArrayType,
     AssignmentOperator,
     BinaryExpression,
+    BinaryOperator,
     BitstringLiteral,
     BitType,
     BooleanLiteral,
@@ -76,6 +77,7 @@ from .parser.openqasm_ast import (
     ClassicalArgument,
     ClassicalAssignment,
     ClassicalDeclaration,
+    CompoundStatement,
     Concatenation,
     ConstantDeclaration,
     ContinueStatement,
@@ -105,6 +107,7 @@ from .parser.openqasm_ast import (
     QuantumGateModifier,
     QuantumMeasurement,
     QuantumMeasurementStatement,
+    QuantumNop,
     QuantumPhase,
     QuantumReset,
     QuantumStatement,
@@ -113,6 +116,7 @@ from .parser.openqasm_ast import (
     ReturnStatement,
     SizeOf,
     SubroutineDefinition,
+    SwitchStatement,
     SymbolLiteral,
     UintType,
     UnaryExpression,
@@ -173,6 +177,8 @@ class Interpreter:
         self._input_names: set[str] = set()
         self._output_names: set[str] = set()
         self._expression_temporaries: list[str] = []
+        # Gates of `stdgates.inc` for which the built-in ones are used.
+        self._library_gates: set[str] = set()
         # The values returned so far by each active subroutine call, with their paths.
         self._returned_values: list[list] = []
         self._next_expression_temporary = 0
@@ -410,6 +416,16 @@ class Interpreter:
         self.context.add_reset(list(self.context.get_qubits(self._resolve_qubits(node.qubits))))
 
     @visit.register
+    def _(self, node: CompoundStatement) -> None:
+        with self.context.enter_scope():
+            self.visit(node.statements)
+
+    @visit.register
+    def _(self, node: QuantumNop) -> None:
+        for operand in node.operands:
+            self.context.get_qubits(self._resolve_qubits(operand))
+
+    @visit.register
     def _(self, node: QuantumBarrier) -> None:
         """Handle quantum barrier statements"""
         if node.qubits:
@@ -525,6 +541,8 @@ class Interpreter:
     @visit.register
     def _(self, node: QuantumGateDefinition) -> None:
         self._uses_advanced_language_features = True
+        if node.name.name in self._library_gates:
+            raise ValueError(f"Gate {node.name.name} is already defined.")
         with self.context.enter_scope():
             for qubit in node.qubits:
                 self.context.declare_qubit_alias(qubit.name, qubit)
@@ -903,6 +921,29 @@ class Interpreter:
                     self.visit(node.else_block)
 
     @visit.register
+    def _(self, node: SwitchStatement) -> None:
+        """Visit the first case with a value equal to the target, else the default case, as a
+        chain of if statements over the target evaluated once."""
+        self._uses_advanced_language_features = True
+        with self._expression_scope():
+            target = self._prepare_expression(node.target)
+            chain = node.default or []
+            for values, body in reversed(node.cases):
+                condition = BinaryExpression(BinaryOperator["=="], target, values[0])
+                for value in values[1:]:
+                    condition = BinaryExpression(
+                        BinaryOperator["||"],
+                        condition,
+                        BinaryExpression(BinaryOperator["=="], target, value),
+                    )
+                chain = [BranchingStatement(condition, body, chain)]
+            if node.cases:
+                self.visit(chain[0])
+            elif node.default:
+                with self.context.enter_scope():
+                    self.visit(node.default)
+
+    @visit.register
     def _(self, node: ForInLoop) -> None:
         self._uses_advanced_language_features = True
         with self._expression_scope():
@@ -1079,12 +1120,11 @@ class Interpreter:
         if Path(node.filename).name == "stdgates.inc":
             # The file's x, h, rx, ... cancel the phase e^{iθ/2} that U has in the specification
             # but not here, which is wrong once they are controlled. Keep the built-in gates.
-            included.statements = [
-                statement
-                for statement in included.statements
-                if not isinstance(statement, QuantumGateDefinition)
-                or not self.context.is_builtin_gate(statement.name.name)
-            ]
+            # They still count as defined by the file.
+            definitions = [s for s in included.statements if isinstance(s, QuantumGateDefinition)]
+            replaced = [s for s in definitions if self.context.is_builtin_gate(s.name.name)]
+            included.statements = [s for s in included.statements if s not in replaced]
+            self._library_gates.update(s.name.name for s in replaced)
         self.visit(included)
 
     @visit.register

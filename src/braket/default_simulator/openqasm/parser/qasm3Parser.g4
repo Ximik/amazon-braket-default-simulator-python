@@ -1,6 +1,8 @@
 /* Apache V2 usage with no significant modifications
    Source: https://github.com/openqasm/openqasm/blob/429781bb9c95ef15944861f306ac6b9e4ff0abf0/source/grammar/qasm3Parser.g4
    License: https://github.com/openqasm/openqasm/blob/main/LICENSE
+   The switch and nop statements, and scopes among statements, are added from
+   https://github.com/openqasm/openqasm/blob/ast-py/v1.0.2/source/grammar/qasm3Parser.g4
 */
 
 parser grammar qasm3Parser;
@@ -9,7 +11,7 @@ options {
     tokenVocab = qasm3Lexer;
 }
 
-program: version? statement* EOF;
+program: version? statementOrScope* EOF;
 version: OPENQASM VersionSpecifier SEMICOLON;
 
 // A statement is any valid single statement of an OpenQASM 3 program, with the
@@ -43,15 +45,17 @@ statement:
         | includeStatement
         | ioDeclarationStatement
         | measureArrowAssignmentStatement
+        | nopStatement
         | oldStyleDeclarationStatement
         | quantumDeclarationStatement
         | resetStatement
         | returnStatement
+        | switchStatement
         | whileStatement
     )
 ;
 annotation: AnnotationKeyword RemainingLineContent?;
-scope: LBRACE statement* RBRACE;
+scope: LBRACE statementOrScope* RBRACE;
 pragma: PRAGMA RemainingLineContent;
 
 statementOrScope: statement | scope;
@@ -67,10 +71,15 @@ includeStatement: INCLUDE StringLiteral SEMICOLON;
 breakStatement: BREAK SEMICOLON;
 continueStatement: CONTINUE SEMICOLON;
 endStatement: END SEMICOLON;
-forStatement: FOR scalarType Identifier IN (setExpression | LBRACKET rangeExpression RBRACKET | Identifier) body=statementOrScope;
+forStatement: FOR scalarType Identifier IN (setExpression | LBRACKET rangeExpression RBRACKET | expression) body=statementOrScope;
 ifStatement: IF LPAREN expression RPAREN if_body=statementOrScope (ELSE else_body=statementOrScope)?;
 returnStatement: RETURN (expression | measureExpression)? SEMICOLON;
 whileStatement: WHILE LPAREN expression RPAREN body=statementOrScope;
+switchStatement: SWITCH LPAREN expression RPAREN LBRACE switchCaseItem* RBRACE;
+switchCaseItem:
+    CASE expressionList scope
+    | DEFAULT scope
+;
 
 // Quantum directive statements.
 barrierStatement: BARRIER gateOperandList? SEMICOLON;
@@ -92,6 +101,7 @@ gateCallStatement:
 // result to any classical value too.
 measureArrowAssignmentStatement: measureExpression (ARROW indexedIdentifier)? SEMICOLON;
 resetStatement: RESET gateOperand SEMICOLON;
+nopStatement: NOP gateOperandList? SEMICOLON;
 
 // Primitive declaration statements.
 aliasDeclarationStatement: LET Identifier EQUALS aliasExpression SEMICOLON;
@@ -203,7 +213,8 @@ scalarType:
 ;
 qubitType: QUBIT designator?;
 arrayType: ARRAY LBRACKET scalarType COMMA expressionList RBRACKET;
-arrayReferenceType: (CONST | READONLY | MUTABLE) ARRAY LBRACKET scalarType COMMA (expressionList | DIM EQUALS expression) RBRACKET;
+// `const` is the spelling of `readonly` in earlier versions of the language.
+arrayReferenceType: (READONLY | CONST | MUTABLE) ARRAY LBRACKET scalarType COMMA (expressionList | DIM EQUALS expression) RBRACKET;
 
 designator: LBRACKET expression RBRACKET;
 

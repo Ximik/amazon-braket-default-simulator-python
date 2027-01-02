@@ -36,6 +36,7 @@ from braket.default_simulator.openqasm.parser.openqasm_ast import (
     UnaryExpression,
 )
 from braket.default_simulator.openqasm.program_context import AbstractProgramContext
+from braket.default_simulator.openqasm.parser.openqasm_parser import QASM3ParsingError
 from braket.default_simulator.density_matrix_simulator import DensityMatrixSimulator
 from braket.default_simulator.state_vector_simulator import StateVectorSimulator
 from braket.ir.openqasm import Program as OpenQASMProgram
@@ -2860,6 +2861,347 @@ class TestUnifiedMCMClassicalVariables:
         """
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
         assert Counter(["".join(m) for m in result.measurements]) == Counter({"11": 10})
+
+    @pytest.mark.parametrize(
+        "condition",
+        ["bool(b[0])", "int(b[0]) == 1", "bool(int(b[0]))", "uint[1](b[0]) == 1"],
+    )
+    def test_branching_condition_with_cast(self, simulator, condition):
+        """A cast in a condition that depends on a measurement is evaluated on each path,
+        not once before branching."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        bit[2] b;
+
+        h q[0];
+        b[0] = measure q[0];
+
+        if ({condition}) {{
+            x q[1];
+        }}
+        b[1] = measure q[1];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        # q[1] is flipped exactly when q[0] was measured as 1.
+        assert set(Counter(["".join(m) for m in result.measurements])) == {"00", "11"}
+
+    @pytest.mark.parametrize(
+        "alias, flipped, expected",
+        [
+            ("let s = r[1:2];", "s[0]", "010"),
+            ("let s = r[{2, 0}];", "s[0]", "001"),
+            ("let s = r[{int(2), int(0)}];", "s[int(1)]", "100"),
+            ("let s = r[0] ++ r[2];", "s[1]", "001"),
+            ("let s = r[{1, 2}] ++ r[{0}]; let u = s[{2, 0}];", "u[0]", "100"),
+            ("let s = r[1:2]; let u = s[1];", "u", "001"),
+        ],
+    )
+    def test_alias_of_index(self, simulator, alias, flipped, expected):
+        """An alias may be a slice, an index set or a concatenation of indexed registers."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[3] r;
+        bit[3] b;
+        {alias}
+        x {flipped};
+        b = measure r;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
+
+    @pytest.mark.parametrize(
+        "declaration, measurement",
+        [
+            ("bit[2] b;", "b = measure q;"),
+            ('bit[2] b = "00";', "b[0] = measure q[0]; b[1] = measure q[1];"),
+            ("", "bit[2] b = measure q;"),
+        ],
+    )
+    def test_register_declared_after_branching(self, simulator, declaration, measurement):
+        """A register declared after branching holds the outcomes of its own path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        output bit[2] c;
+
+        h q[0];
+        bit m = measure q[0];
+        if (m) {{
+            x q[1];
+        }}
+        {declaration}
+        {measurement}
+        c = b;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        # q[1] is flipped exactly when q[0] was measured as 1.
+        assert {tuple(o["c"]) for o in result.outputs} == {(0, 0), (1, 1)}
+
+    @pytest.mark.parametrize(
+        "body, expected",
+        [
+            # The inverse cancels the phase: the control stays in |+>.
+            ("inv @ g(t) a; g(t) a;", "0"),
+            ("inv @ gphase(t); gphase(t);", "0"),
+            ("inv @ gphase(t / 2); gphase(t / 2);", "0"),
+            # Twice the inverse is a phase of -π on the control: it ends in |1>.
+            ("inv @ g(t) a; inv @ g(t) a;", "1"),
+        ],
+    )
+    def test_inverse_phase_of_gate_parameter(self, simulator, body, expected):
+        """The inverse of a global phase given by a gate parameter negates the parameter."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g(t) a {{ gphase(t); }}
+        gate k(t) a {{ {body} }}
+        qubit[2] q;
+        bit b;
+        h q[0];
+        ctrl @ k(pi / 2) q[0], q[1];
+        h q[0];
+        b = measure q[0];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
+
+    @pytest.mark.parametrize(
+        "call",
+        [
+            "ctrl @ g(pi) q[0], q[1];",
+            "ctrl @ inv @ g(pi) q[0], q[1];",
+            "ctrl @ pow(2) @ g(pi / 2) q[0], q[1];",
+            "negctrl @ g(pi) q[0], q[1];",
+        ],
+    )
+    def test_controlled_phase_in_gate_body(self, simulator, call):
+        """A global phase in the body of a controlled gate is a phase on the control, here a
+        phase of π that turns |+> into |->."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g(t) a {{ gphase(t); }}
+        qubit[2] q;
+        bit b;
+        h q[0];
+        {call}
+        h q[0];
+        b = measure q[0];
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"1": 10})
+
+    @pytest.mark.parametrize(
+        "call, expected",
+        [
+            # (HX)² is ZX, which takes |0> to -|1>; x² h² would leave |0>.
+            ("pow(2) @ g q[1];", "01"),
+            ("x q[0]; ctrl @ pow(2) @ g q[0], q[1];", "11"),
+            ("negctrl @ pow(2) @ g q[0], q[1];", "01"),
+            ("pow(1) @ pow(2) @ inv @ g q[1];", "01"),
+            # The square root of g, squared, is g; HX takes |0> to |->.
+            ("pow(0.5) @ g q[1]; pow(0.5) @ g q[1]; h q[1];", "01"),
+        ],
+    )
+    def test_power_of_gate_with_several_statements(self, simulator, call, expected):
+        """pow(k) @ g raises the whole body of g to the power k."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g a {{ x a; h a; }}
+        qubit[2] q;
+        bit[2] b;
+        {call}
+        b = measure q;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({expected: 10})
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "for uint i in [1:3] { x a; }",
+            "for uint i in [0:1] { pow(i + 1) @ rx(t / 3) a; }",
+            "for int i in {1, 1} { rx(t * i / 2) a; }",
+            "for uint i in [1:2] { for uint j in [i:2] { rx(t / 3) a; } }",
+            "for uint i in [1:3] { inv @ rx(-t / 3) a; }",
+        ],
+    )
+    def test_for_loop_in_gate_body(self, simulator, body):
+        """A for loop in a gate body is unrolled; each body here is rx(π) up to a phase."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g(t) a {{ {body} }}
+        qubit q;
+        bit b;
+        g(pi) q;
+        b = measure q;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"1": 10})
+
+    @pytest.mark.parametrize(
+        "statements, expected",
+        [
+            # The array element is read on each path after branching.
+            ("if (m) v[0] = 3; v[1] += 1;", {"[0, 1, 0]", "[3, 1, 0]"}),
+            # The index of the assigned element depends on the measurement.
+            ("v[int(m)] = 2;", {"[2, 0, 0]", "[0, 2, 0]"}),
+            ("v[1] += 1; v[int(m)] += 2;", {"[2, 1, 0]", "[0, 3, 0]"}),
+            # The index is computed by a subroutine on each path.
+            ("v[f(int(m))] += 1;", {"[0, 0, 1]", "[0, 1, 0]"}),
+            # Assigning one element keeps the others path-dependent.
+            ("v[0] = m; v[1] = 1; v[2] = v[0];", {"[0, 1, 0]", "[1, 1, 1]"}),
+        ],
+    )
+    def test_branched_assignment_to_array_element(self, simulator, statements, expected):
+        """An assignment to an array element after branching reads and writes the element of
+        each path, at the index of that path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        def f(int i) -> int {{ return 2 - i; }}
+        qubit q;
+        array[uint[4], 3] v = {{0, 0, 0}};
+        output array[uint[4], 3] out;
+        h q;
+        bit m = measure q;
+        {statements}
+        out = v;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {str(o["out"]) for o in result.outputs} == expected
+
+    @pytest.mark.parametrize(
+        "statements, expected",
+        [
+            ('bit[2] m = "01"; marks[{-1, 0}] = m;', {"100"}),
+            ("x q[1]; bit[2] m = measure q; marks[{-1, 0}] = m;", {"100"}),
+            # Branched on the measurement of q[0], which lands in marks[2].
+            ("h q[0]; x q[1]; bit[2] m = measure q; marks[{-1, 0}] = m;", {"100", "101"}),
+            (
+                'h q[0]; bit[2] m = measure q; if (m[0]) marks[{1, 0}] = "01"; else marks[1] = 1;',
+                {"010", "100"},
+            ),
+        ],
+    )
+    def test_assignment_to_index_set(self, simulator, statements, expected):
+        """An assignment to an index set of a register writes its elements in the order of the
+        set."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        output bit[3] marks;
+        marks = "000";
+        {statements}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {"".join(map(str, o["marks"])) for o in result.outputs} == expected
+
+    @pytest.mark.parametrize(
+        "switch, expected",
+        [
+            (
+                "switch (c) { case 0 { r = 10; } case 1, 2 { r = 12; } default { r = 13; } }",
+                {"0 10", "1 12", "2 12", "3 13"},
+            ),
+            (
+                "switch (c) { case 3 { r = 13; } case 0 { r = 10; } }",
+                {"0 10", "1 0", "2 0", "3 13"},
+            ),
+            ("switch (c) { default { r = 13; } }", {"0 13", "1 13", "2 13", "3 13"}),
+            ("switch (c) { }", {"0 0", "1 0", "2 0", "3 0"}),
+            # The target is evaluated once.
+            (
+                "switch (f(c)) { case 0 { r = 10; } case 1 { r = 11; } default { r = n; } }",
+                {"0 10", "1 11", "2 1", "3 1"},
+            ),
+            (
+                "for int i in [0:2] { switch (c) { case 1 { continue; } case 2 { break; } } "
+                "r += 1; }",
+                {"0 3", "1 0", "2 0", "3 3"},
+            ),
+            ("r = g(c);", {"0 20", "1 21", "2 22", "3 23"}),
+            (
+                "switch (2) { case 2 { r = 22; } default { r = 1; } }",
+                {"0 22", "1 22", "2 22", "3 22"},
+            ),
+        ],
+    )
+    def test_switch(self, simulator, switch, expected):
+        """A switch visits the first case with a value equal to its target, else the default
+        case, on each path."""
+        qasm = f"""
+        OPENQASM 3.0;
+        qubit[2] q;
+        output int c;
+        output int r;
+        int n = 0;
+        def f(int v) -> int {{ n += 1; return v; }}
+        def g(int v) -> int {{
+            switch (v) {{
+                case 0 {{ return 20; }}
+                case 1 {{ return 21; }}
+            }}
+            if (v == 2) {{ return 22; }}
+            return 23;
+        }}
+        r = 0;
+        h q;
+        bit[2] m = measure q;
+        c = 2 * m[0] + m[1];
+        {switch}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=200)
+        assert {f"{o['c']} {o['r']}" for o in result.outputs} == expected
+
+    def test_switch_case_after_default(self, simulator):
+        qasm = """
+        OPENQASM 3.0;
+        int c = 0;
+        switch (c) { default { } case 0 { } }
+        """
+        with pytest.raises(QASM3ParsingError, match="a case after 'default'"):
+            simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+
+    @pytest.mark.parametrize(
+        "statements, expected",
+        [
+            ("{ int n = 5; r = n; }", {"0 5", "1 5"}),
+            ("int n = 1; { int n = 5; r += n; } r += n;", {"0 6", "1 6"}),
+            ("{ { r = 2; } r += 1; }", {"0 3", "1 3"}),
+            ("{ int n = int(m) + 3; { r = n; } }", {"0 3", "1 4"}),
+            ("for int i in [0:2] { { if (m) break; } r += 1; }", {"0 3", "1 0"}),
+            ("{ g q[1]; } r = 7;", {"0 7", "1 7"}),
+        ],
+    )
+    def test_scope_among_statements(self, simulator, statements, expected):
+        """A scope among statements runs its statements; its declarations end with it."""
+        qasm = f"""
+        OPENQASM 3.0;
+        gate g a {{ {{ x a; }} {{ x a; }} }}
+        qubit[2] q;
+        output bit m;
+        output int r;
+        r = 0;
+        h q[0];
+        m = measure q[0];
+        {statements}
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
+        assert {f"{o['m']} {o['r']}" for o in result.outputs} == expected
+
+    def test_nop(self, simulator):
+        """nop does nothing to its operands or anywhere else."""
+        qasm = """
+        OPENQASM 3.0;
+        gate g a { nop a; x a; }
+        qubit[2] q;
+        bit[2] b;
+        nop;
+        nop q[0], q;
+        g q[1];
+        b = measure q;
+        """
+        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=10)
+        assert Counter(["".join(m) for m in result.measurements]) == Counter({"01": 10})
 
     def test_branched_measurement_into_range_destination(self, simulator):
         """A range destination writes one bit per measured qubit."""

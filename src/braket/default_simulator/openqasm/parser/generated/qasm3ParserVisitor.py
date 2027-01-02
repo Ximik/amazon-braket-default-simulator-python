@@ -74,6 +74,14 @@ class qasm3ParserVisitor(ParseTreeVisitor):
     def visitWhileStatement(self, ctx: qasm3Parser.WhileStatementContext):
         return self.visitChildren(ctx)
 
+    # Visit a parse tree produced by qasm3Parser#switchStatement.
+    def visitSwitchStatement(self, ctx: qasm3Parser.SwitchStatementContext):
+        return self.visitChildren(ctx)
+
+    # Visit a parse tree produced by qasm3Parser#switchCaseItem.
+    def visitSwitchCaseItem(self, ctx: qasm3Parser.SwitchCaseItemContext):
+        return self.visitChildren(ctx)
+
     # Visit a parse tree produced by qasm3Parser#barrierStatement.
     def visitBarrierStatement(self, ctx: qasm3Parser.BarrierStatementContext):
         return self.visitChildren(ctx)
@@ -98,6 +106,10 @@ class qasm3ParserVisitor(ParseTreeVisitor):
 
     # Visit a parse tree produced by qasm3Parser#resetStatement.
     def visitResetStatement(self, ctx: qasm3Parser.ResetStatementContext):
+        return self.visitChildren(ctx)
+
+    # Visit a parse tree produced by qasm3Parser#nopStatement.
+    def visitNopStatement(self, ctx: qasm3Parser.NopStatementContext):
         return self.visitChildren(ctx)
 
     # Visit a parse tree produced by qasm3Parser#aliasDeclarationStatement.

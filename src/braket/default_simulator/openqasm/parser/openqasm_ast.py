@@ -42,6 +42,7 @@ __all__ = [
     "ClassicalAssignment",
     "ClassicalDeclaration",
     "ClassicalType",
+    "CompoundStatement",
     "ComplexType",
     "Concatenation",
     "ConstantDeclaration",
@@ -78,6 +79,7 @@ __all__ = [
     "QuantumGateModifier",
     "QuantumMeasurement",
     "QuantumMeasurementStatement",
+    "QuantumNop",
     "QuantumPhase",
     "QuantumReset",
     "QuantumStatement",
@@ -89,6 +91,7 @@ __all__ = [
     "Statement",
     "StretchType",
     "SubroutineDefinition",
+    "SwitchStatement",
     "TimeUnit",
     "UintType",
     "UnaryExpression",
@@ -596,6 +599,35 @@ class QuantumReset(QuantumStatement):
 
 
 @dataclass
+class CompoundStatement(Statement):
+    """
+    A scope among statements.
+
+    Example::
+
+        {
+            int i = 1;
+        }
+    """
+
+    statements: list[Statement]
+
+
+@dataclass
+class QuantumNop(QuantumStatement):
+    """
+    A nop statement.
+
+    Example::
+
+        nop;
+        nop q[0], q;
+    """
+
+    operands: list[IndexedIdentifier | Identifier]
+
+
+@dataclass
 class ClassicalArgument(QASMNode):
     """
     Classical argument for a gate or subroutine declaration
@@ -931,6 +963,25 @@ class BranchingStatement(Statement):
 
 
 @dataclass
+class SwitchStatement(Statement):
+    """
+    A switch statement: the cases in declaration order, each with its values, and the default
+    case, if any.
+
+    Example::
+
+        switch (code) {
+            case 0, 1 { x q; }
+            default { z q; }
+        }
+    """
+
+    target: Expression
+    cases: list[tuple[list[Expression], list[Statement]]]
+    default: list[Statement] | None
+
+
+@dataclass
 class WhileLoop(Statement):
     """
     While loop
@@ -962,7 +1013,7 @@ class ForInLoop(Statement):
 
     type: ClassicalType
     identifier: Identifier
-    set_declaration: RangeDefinition | DiscreteSet | Identifier
+    set_declaration: RangeDefinition | DiscreteSet | Expression
     block: list[Statement]
 
 
