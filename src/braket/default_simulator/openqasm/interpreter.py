@@ -953,27 +953,15 @@ class Interpreter:
 
     @visit.register
     def _(self, node: ClassicalAssignment) -> None:
-        if node.op != getattr(AssignmentOperator, "="):
-            # Compound assignment reads the old target as well as the RHS.
-            # After a path-local continue, those old values can differ.
-            node = ClassicalAssignment(
-                node.lvalue,
-                getattr(AssignmentOperator, "="),
-                BinaryExpression(
-                    get_operator_of_assignment_operator(node.op), node.lvalue, node.rvalue
-                ),
-            )
         with self._expression_scope():
             node = copy(node)
             node.lvalue = self._prepare_reference(node.lvalue, later=[node.rvalue])
-            if node.op != getattr(AssignmentOperator, "=") and self._has_function_call(node.rvalue):
-                # `x op= e` is `x = x op e`, which reads x before e runs.
-                current, rvalue = self._prepare_values([deepcopy(node.lvalue), node.rvalue])
+            if node.op != getattr(AssignmentOperator, "="):
+                # `x op= e` is `x = x op e`, with the indices of x evaluated once.
                 operator = get_operator_of_assignment_operator(node.op)
-                node.rvalue = BinaryExpression(operator, current, rvalue)
                 node.op = getattr(AssignmentOperator, "=")
-            else:
-                node.rvalue = self._prepare_expression(node.rvalue)
+                node.rvalue = BinaryExpression(operator, deepcopy(node.lvalue), node.rvalue)
+            node.rvalue = self._prepare_expression(node.rvalue)
             self._assign_classical(node)
 
     @staticmethod

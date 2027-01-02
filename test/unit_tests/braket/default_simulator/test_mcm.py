@@ -7101,3 +7101,15 @@ def _outputs(source, shots=200):
 def test_variable_of_inner_scope_keeps_outer(body):
     source = f"qubit q; h q; bit b = measure q; output int[16] v; v = 1; {body} v += 299;"
     assert _outputs(source) == {(300,)}
+
+
+def test_compound_assignment_evaluates_index_once():
+    source = """
+    def tick(mutable array[int, 2] n) -> int { n[0] += 1; return n[0]; }
+    array[int, 2] n = {0, 0};
+    array[int, 3] a = {1, 1, 1};
+    a[tick(n)] += 5;
+    """
+    context = Interpreter().run(source)
+    assert [value.value for value in context.get_value("n").values] == [1, 0]
+    assert [value.value for value in context.get_value("a").values] == [1, 6, 1]
