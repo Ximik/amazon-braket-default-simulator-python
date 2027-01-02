@@ -166,8 +166,11 @@ def needs_matrix_power(
     power = 1
     for mod in get_pow_modifiers(modifiers):
         power *= mod.argument.value
-    gates = sum(isinstance(s, QuantumGate) or is_controlled(s) for s in body)
-    return gates > 1 and _as_integer(power) is None
+    try:
+        fractional = not float(power).is_integer()
+    except TypeError:  # a free parameter
+        return False
+    return fractional and sum(isinstance(s, QuantumGate) or is_controlled(s) for s in body) > 1
 
 
 def operations_matrix(operations: list, qubits: tuple[int, ...]) -> np.ndarray:

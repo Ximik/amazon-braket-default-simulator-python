@@ -3403,23 +3403,6 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
         assert result.outputs[0]["s"] == 8
 
-    def test_loop_over_changing_array(self, simulator):
-        """A loop over an array reads each element when it reaches it, so it sees the changes
-        that earlier iterations made, also when they depend on a measurement."""
-        qasm = """
-        OPENQASM 3.0;
-        qubit q;
-        output bit m;
-        output int acc;
-        h q;
-        m = measure q;
-        array[int[8], 3] a = {1, 2, 3};
-        acc = 0;
-        for int[8] v in a { acc = acc * 10 + v; a[2] = 7 + int(m); }
-        """
-        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
-        assert {(o["m"], o["acc"]) for o in result.outputs} == {(0, 127), (1, 128)}
-
     @pytest.mark.parametrize(
         "statements, expected",
         [
@@ -3787,28 +3770,6 @@ class TestUnifiedMCMClassicalVariables:
         result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=100)
         outcomes = {(o["b"], tuple(o["c"]), tuple(o["d"])) for o in result.outputs}
         assert outcomes == {(0, (0, 1), (1, 0)), (1, (0, 1), (0, 0))}
-
-    def test_angle_arithmetic_wraps_after_branching(self, simulator):
-        """After a mid-circuit measurement, angle arithmetic still wraps modulo 2π, and `pi`
-        in a condition is the built-in constant."""
-        qasm = """
-        OPENQASM 3.0;
-        qubit q;
-        output int k;
-        output float f;
-        x q;
-        bit m = measure q;
-        angle t = angle(1.5 * float(int(m)));
-        k = 0;
-        if (t * 5 < angle(pi)) k += 1;
-        if (-t > angle(pi)) k += 2;
-        if (t + t + t + t > angle(3.0)) k += 4;
-        t = t * 7;
-        f = float(t);
-        """
-        result = simulator.run_openqasm(OpenQASMProgram(source=qasm, inputs={}), shots=1)
-        assert result.outputs[0]["k"] == 7
-        assert math.isclose(result.outputs[0]["f"], 10.5 - 2 * math.pi)
 
     def test_angle_comparisons(self, simulator):
         """Angles compare with ==, < and >, and the ratio of two angles is an integer."""

@@ -1277,16 +1277,15 @@ def test_pow_repeats_a_gate_of_several_statements(powered, repeated):
 
 
 @pytest.mark.parametrize(
-    "gate_call, power",
+    "half",
     (
-        ("pow(0.5) @ g q[1], q[2];", "0.5"),
-        ("g_k(0.5) q[1], q[2];", "0.5"),
+        "pow(0.5) @ g q[1], q[2];",
+        "g_k(0.5) q[1], q[2];",
     ),
 )
-def test_non_integer_pow_of_a_gate_of_several_statements(gate_call, power):
-    message = f"pow({power}) is not supported on a gate whose body has more than one statement"
-    with pytest.raises(ValueError, match=re.escape(message)):
-        _final_state(gate_call)
+def test_non_integer_pow_of_a_gate_of_several_statements(half):
+    """Two halves of a gate are the gate."""
+    assert np.allclose(_final_state(half + half), _final_state("g q[1], q[2];"))
 
 
 def test_non_integer_pow_of_a_gate_with_a_global_phase():
