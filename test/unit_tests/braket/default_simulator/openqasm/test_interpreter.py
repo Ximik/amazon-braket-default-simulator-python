@@ -1303,6 +1303,44 @@ def test_non_integer_pow_of_a_gate_with_a_global_phase():
     assert np.allclose(simulation.probabilities, [1, 0])
 
 
+@pytest.mark.parametrize("power", (0.5, 0.3, -0.5, 1.7))
+@pytest.mark.parametrize(
+    "call",
+    (
+        "pow({}) @ g q;",
+        "gate g2 a {{ pow({}) @ g a; }} g2 q;",
+        "pow({}) @ inv @ g_inv q;",
+        "pow({}) @ g_inv_body q;",
+        "pow({}) @ g_root q;",
+    ),
+)
+def test_non_integer_pow_takes_the_principal_root_with_the_global_phase(power, call):
+    """A gate and the global phase next to it do not have separate roots: the phase moves the
+    eigenvalues over the cut of the root."""
+    definitions = """
+    gate g a { gphase(-(π + 1 + π/2)/2); U(π/2, π, 1) a; }
+    gate g_inv a { inv @ g a; }
+    gate half_phase a { gphase((π + 1 + π/2)/2); }
+    gate g_inv_body a { inv @ half_phase a; U(π/2, π, 1) a; }
+    gate double a { gphase(-(π + 1 + π/2)); }
+    gate g_root a { pow(0.5) @ double a; gphase(π); U(π/2, π, 1) a; }
+    qubit q;
+    """
+
+    def unitary(program):
+        columns = []
+        for flip in ("", "x q;"):
+            circuit = Interpreter().build_circuit(definitions + flip + program)
+            simulation = StateVectorSimulation(1, 1, 1)
+            simulation.evolve(circuit.instructions)
+            columns.append(simulation.state_vector)
+        return np.array(columns).T
+
+    eigenvalues, vectors = np.linalg.eig(unitary("g q;"))
+    root = vectors @ np.diag(np.exp(1j * power * np.angle(eigenvalues))) @ np.linalg.inv(vectors)
+    assert np.allclose(unitary(call.format(power)), root)
+
+
 def test_symbolic_pow_of_a_gate_of_several_statements():
     qasm = """
     input float k;

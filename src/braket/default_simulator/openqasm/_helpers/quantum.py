@@ -36,6 +36,21 @@ def invert_phase(phase: QuantumPhase) -> QuantumPhase:
     return QuantumPhase(new_modifiers, new_param, phase.qubits)
 
 
+def modified_phase(phase: QuantumPhase) -> FloatLiteral:
+    """The angle of a phase with its inverses and powers applied. It matters where the phase is a
+    part of a matrix that is raised to a power."""
+    angle = phase.argument.value
+    if is_inverted(phase):
+        angle = -angle
+    for mod in reversed(get_pow_modifiers(phase.modifiers)):
+        power = mod.argument.value
+        if _as_integer(power) is None and not getattr(angle, "free_symbols", None):
+            # The principal root, as for the matrix of a gate.
+            angle = np.angle(np.exp(1j * float(angle)))
+        angle = angle * power
+    return FloatLiteral(angle)
+
+
 def is_inverted(quantum_op: QuantumGate | QuantumPhase) -> bool:
     """
     Tell whether a gate with modifiers is inverted, or if the inverse modifiers
@@ -129,8 +144,8 @@ def modify_body(
 
     ``pow(k) @ g`` is ``g`` applied k times, or ``inv @ g`` applied -k times for a
     negative k, so a body of several statements is repeated. A power that is not an
-    integer is passed on to the gate in the body, so there can be only one. Global phases
-    next to it are fine, since they commute with it.
+    integer is passed on to the only statement of the body; see ``needs_matrix_power`` for
+    the other bodies.
     """
     if pow_modifiers and len(body) > 1:
         power = 1
@@ -162,7 +177,8 @@ def needs_matrix_power(
     body: list[QuantumStatement], modifiers: list[QuantumGateModifier]
 ) -> bool:
     """Whether the power of a gate with this body can only be computed from its matrix: the
-    exponent is not an integer, and more than one statement of the body is a gate."""
+    exponent is not an integer, and the body has more than one statement. A global phase counts
+    too: it shifts the eigenvalues of the gate next to it, and the principal root with them."""
     power = 1
     for mod in get_pow_modifiers(modifiers):
         power *= mod.argument.value
@@ -170,7 +186,7 @@ def needs_matrix_power(
         fractional = not float(power).is_integer()
     except TypeError:  # a free parameter
         return False
-    return fractional and sum(isinstance(s, QuantumGate) or is_controlled(s) for s in body) > 1
+    return fractional and len(body) > 1
 
 
 def operations_matrix(operations: list, qubits: tuple[int, ...]) -> np.ndarray:

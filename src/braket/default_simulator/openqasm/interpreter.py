@@ -55,6 +55,7 @@ from ._helpers.quantum import (
     is_inverted,
     is_power_known,
     modify_body,
+    modified_phase,
     needs_matrix_power,
     operations_matrix,
 )
@@ -776,8 +777,9 @@ class Interpreter:
                     if isinstance(statement, QuantumGate) or is_controlled(statement):
                         self.visit(statement)
                     else:  # QuantumPhase
-                        phase = self.visit(statement.argument)
-                        self.handle_phase(phase, qubits)
+                        statement.argument = self.visit(statement.argument)
+                        statement.modifiers = self.visit(statement.modifiers)
+                        self.handle_phase(modified_phase(statement), qubits)
 
     def _apply_gate_power(
         self,
