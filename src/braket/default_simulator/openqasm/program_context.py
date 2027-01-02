@@ -1436,6 +1436,9 @@ class ProgramContext(AbstractProgramContext):
         # The list collecting instructions within capture_instructions, else None.
         self._captured_instructions: list | None = None
         self._scope_loop_path_starts: list[tuple[list[int], int, list[int], int]] = []
+        # The frame number of the paths in each scope of the variable table: a branch on a
+        # measurement enters a frame without a scope.
+        self._scope_frames: list[int | None] = [0]
         # For each active subroutine, the frame of its body and the paths that returned.
         self._subroutine_paths: list[tuple[int, list[int]]] = []
         self._ended_paths: list[int] = []
@@ -1524,6 +1527,8 @@ class ProgramContext(AbstractProgramContext):
     def push_scope(self) -> None:
         super().push_scope()
         self._enter_frame_for_active_paths()
+        active = self._active_path_indices
+        self._scope_frames.append(self._paths[active[0]].frame_number if active else None)
         broken, continued = self._loop_paths[-1] if self._loop_paths else ([], [])
         self._scope_loop_path_starts.append((broken, len(broken), continued, len(continued)))
 
@@ -1535,6 +1540,7 @@ class ProgramContext(AbstractProgramContext):
             self._active_path_indices + broken[broken_start:] + continued[continued_start:]
         )
         super().pop_scope()
+        self._scope_frames.pop()
 
     def declare_temporary(self, name: str, value: LiteralType) -> None:
         self._store_variable(name, type(value), value, False)
@@ -2407,12 +2413,12 @@ class ProgramContext(AbstractProgramContext):
         # scope; the outcome is still recorded for ``measurements`` but there is no
         # program variable left to update. If the destination is only shadowed, its
         # variable is the one of the frame that declared it: deferred measurements are
-        # applied right after the paths are created, when frame i is scope i.
+        # applied right after the paths are created, when scope i has frame _scope_frames[i].
         frame = None
         if self.register_table.get_register(register.name) is not register:
             frame = next(
                 (
-                    i
+                    self._scope_frames[i]
                     for i, scope in enumerate(self.register_table._scopes)
                     if scope.get(register.name) is register
                 ),
@@ -2444,8 +2450,11 @@ class ProgramContext(AbstractProgramContext):
         initial_path._instructions = [copy(ins) for ins in self._circuit.instructions]
         initial_path.shots = self._shots
 
-        for frame_number, (variables, symbols) in enumerate(
-            zip(self.variable_table._scopes, self.symbol_table._scopes, strict=True)
+        for frame_number, variables, symbols in zip(
+            self._scope_frames,
+            self.variable_table._scopes,
+            self.symbol_table._scopes,
+            strict=True,
         ):
             for name, value in variables.items():
                 symbol = symbols[name]

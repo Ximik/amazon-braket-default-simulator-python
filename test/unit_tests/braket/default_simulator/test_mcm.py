@@ -7113,3 +7113,20 @@ def test_compound_assignment_evaluates_index_once():
     context = Interpreter().run(source)
     assert [value.value for value in context.get_value("n").values] == [1, 0]
     assert [value.value for value in context.get_value("a").values] == [1, 6, 1]
+
+
+def test_measurement_in_short_circuit_operand_keeps_writes():
+    source = """
+    def f(qubit p, mutable array[int, 2] a) -> bool {
+        bit b = measure p;
+        if (b) { a[0] = 1; }
+        return false;
+    }
+    qubit q;
+    h q;
+    array[int, 2] a = {0, 0};
+    bool r = false || f(q, a);
+    output int s;
+    s = a[0];
+    """
+    assert _outputs(source) == {(0,), (1,)}
