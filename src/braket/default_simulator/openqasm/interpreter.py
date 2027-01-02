@@ -989,10 +989,8 @@ class Interpreter:
                     raise TypeError("Branching condition not supported.")
             for branch in self.context.evaluate_condition(condition):
                 try:
-                    if branch:
-                        self.visit(node.if_block)
-                    elif node.else_block:
-                        self.visit(node.else_block)
+                    with self.context.enter_scope():
+                        self.visit(node.if_block if branch else node.else_block)
                 except _BreakSignal:
                     if not self.context.handle_loop_break():
                         raise
@@ -1154,7 +1152,8 @@ class Interpreter:
         just their paths; the loop continues for any other active paths.
         """
         try:
-            self.visit(deepcopy(statements))
+            with self.context.enter_scope():
+                self.visit(deepcopy(statements))
         except _BreakSignal:
             if not self.context.handle_loop_break():
                 return False

@@ -7081,3 +7081,23 @@ def test_return_and_end_leave_on_their_paths(source, expected):
 )
 def test_end_without_measurement(source):
     assert Interpreter().run(source).get_value("r").value == 1
+
+
+def _outputs(source, shots=200):
+    result = StateVectorSimulator().run_openqasm(OpenQASMProgram(source=source), shots=shots)
+    return {tuple(output.values()) for output in result.outputs}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "if (b) { int[4] v = 6; } else { float v = 0.5; }",
+        "for int i in [0:1] { int[4] v = i; }",
+        "int i = 0; while (i < 2) { int[4] v = i; i += 1; }",
+        "int i = 0; while (i < 1 + int(b)) { int[4] v = i; i += 1; }",
+        "for int i in [0:int(b)] { int[4] v = i; }",
+    ],
+)
+def test_variable_of_inner_scope_keeps_outer(body):
+    source = f"qubit q; h q; bit b = measure q; output int[16] v; v = 1; {body} v += 299;"
+    assert _outputs(source) == {(300,)}
